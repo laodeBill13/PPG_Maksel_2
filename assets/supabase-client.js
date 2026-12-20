@@ -151,10 +151,11 @@
     const prokerFromDb = r => ({ id:r.id,nama:r.nama_proker,kategori:r.bidang,status:r.status,tanggalMulai:r.tanggal_mulai,tanggalSelesai:r.tanggal_selesai,pj:r.pic,prioritas:r.prioritas,progress:r.progress,anggaran:r.anggaran,deskripsi:r.deskripsi,icon:r.icon,color:r.warna,lokasi:r.lokasi,rabPath:r.rab_path,rabNama:r.rab_nama });
     const prokerToDb = r => { const x={}; put(x,"nama_proker",r.nama); put(x,"bidang",r.kategori); put(x,"status",r.status); put(x,"tanggal_mulai",orNull(r.tanggalMulai)); put(x,"tanggal_selesai",orNull(r.tanggalSelesai)); put(x,"pic",r.pj); put(x,"prioritas",r.prioritas); put(x,"progress",numOrUndef(r.progress)); put(x,"anggaran",r.anggaran === undefined ? undefined : Number(r.anggaran)||0); put(x,"deskripsi",r.deskripsi); put(x,"icon",r.icon); put(x,"warna",r.color); put(x,"lokasi",r.lokasi); put(x,"rab_path",r.rabPath); put(x,"rab_nama",r.rabNama); return x; };
     // LUPG: persentase kehadiran & ketercapaian materi per jenjang, satu laporan per kelompok per bulan.
+    // Disaring juga saat MEMBACA: nilai bukan angka 0-100 (mis. disisipkan langsung lewat API) dibuang agar tidak tampil sebagai HTML.
     const LUPG_JENJANG = [["paud","PAUD"],["k1","1"],["k2","2"],["k3","3"],["k4","4"],["k5","5"],["k6","6"],["pra_remaja","Pra Remaja"],["remaja","Remaja"],["usia_nikah","Usia Nikah"]].map(([key,label])=>({key,label}));
     const cleanPersen = obj => Object.fromEntries(Object.entries(obj || {}).filter(([k,v]) => LUPG_JENJANG.some(j => j.key === k) && v !== null && v !== "" && Number.isFinite(Number(v))).map(([k,v]) => [k, Math.max(0, Math.min(100, Number(v)))]));
     // hasilMusyawarah = hasil musyawarah 5 unsur kelompok; kendala & keterangan per kelompok per bulan.
-    const lupgFromDb = r => ({id:r.id,kelompok:r.kelompok,desa:r.desa,bulan:r.bulan,tahun:r.tahun,kehadiran:r.kehadiran||{},ketercapaian:r.ketercapaian||{},catatan:r.catatan,hasilMusyawarah:r.hasil_musyawarah,kendala:r.kendala,keterangan:r.keterangan});
+    const lupgFromDb = r => ({id:r.id,kelompok:r.kelompok,desa:r.desa,bulan:r.bulan,tahun:r.tahun,kehadiran:cleanPersen(r.kehadiran),ketercapaian:cleanPersen(r.ketercapaian),catatan:r.catatan,hasilMusyawarah:r.hasil_musyawarah,kendala:r.kendala,keterangan:r.keterangan});
     const lupgToDb = r => { const x={}; put(x,"kelompok",r.kelompok); put(x,"desa",r.desa); put(x,"bulan",r.bulan); put(x,"tahun",numOrUndef(r.tahun)); put(x,"kehadiran",r.kehadiran===undefined?undefined:cleanPersen(r.kehadiran)); put(x,"ketercapaian",r.ketercapaian===undefined?undefined:cleanPersen(r.ketercapaian)); put(x,"catatan",r.catatan); put(x,"hasil_musyawarah",r.hasilMusyawarah); put(x,"kendala",r.kendala); put(x,"keterangan",r.keterangan); return x; };
     // Dokumentasi per kelompok & tingkatan pengajian; driveUrl untuk album besar di Google Drive.
     const dokFromDb = r => ({id:r.id,judul:r.judul,kategori:r.kategori,tanggal:r.tanggal,lokasi:r.lokasi,fotoCount:r.jumlah_foto,deskripsi:r.deskripsi,imageUrl:r.image_url,storagePath:r.storage_path,kelompok:r.kelompok,desa:r.desa,tingkatan:r.tingkatan,driveUrl:r.drive_url});
@@ -166,15 +167,17 @@
     const identity = x => x;
 
     // ===== Profil & hak akses pengguna =====
-    // role: admin (Ketua/Wakil/Sekretaris), pengurus (Bidang Pendidikan / Kurikulum), kelompok (Guru / Pengajar), viewer.
+    // role: admin (Ketua/Wakil/Sekretaris), pengurus (Bendahara & pengurus bidang), kelompok (Guru / Pengajar), viewer.
     // viewer hanya peran sementara pendaftar sebelum disetujui. status: pending/approved/rejected.
-    const ROLES = { admin:"Admin", pengurus:"Bidang Pendidikan / Kurikulum", kelompok:"Guru / Pengajar", viewer:"Belum ditentukan" };
+    const ROLES = { admin:"Admin", pengurus:"Pengurus Bidang", kelompok:"Guru / Pengajar", viewer:"Belum ditentukan" };
     // Jabatan yang tersedia, dan hak akses yang diberikan saat admin menyetujui.
-    const JABATAN_ROLE = { "Ketua":"admin", "Wakil Ketua":"admin", "Sekretaris":"admin", "Bidang Pendidikan":"pengurus", "Bidang Kurikulum":"pengurus", "Guru / Pengajar":"kelompok" };
-    const JABATAN_DAERAH = ["Ketua", "Wakil Ketua", "Sekretaris", "Bidang Pendidikan", "Bidang Kurikulum"];
+    // "Bidang Pendidikan" tidak lagi ada di struktur resmi, tetapi dipertahankan agar akun lama tetap dikenali.
+    const JABATAN_ROLE = { "Ketua":"admin", "Wakil Ketua":"admin", "Sekretaris":"admin", "Bendahara":"pengurus", "Bidang Kurikulum":"pengurus", "Bidang Tenaga Pendidik":"pengurus", "Bidang Kemandirian":"pengurus", "Bidang BK":"pengurus", "Bidang Sarpras":"pengurus", "Bidang Seni dan Olahraga":"pengurus", "Bidang Penggalang Dana":"pengurus", "Bidang Keputrian":"pengurus", "Bidang Tahfidz":"pengurus", "Bidang KMM":"pengurus", "Bidang Pendidikan":"pengurus", "Guru / Pengajar":"kelompok" };
+    const JABATAN_DAERAH = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Bidang Kurikulum", "Bidang Tenaga Pendidik", "Bidang Kemandirian", "Bidang BK", "Bidang Sarpras", "Bidang Seni dan Olahraga", "Bidang Penggalang Dana", "Bidang Keputrian", "Bidang Tahfidz", "Bidang KMM"];
     const JABATAN_KELOMPOK = ["Guru / Pengajar"];
     // Bidang yang selalu tersedia di Struktur Kepengurusan & Program Kerja, walau belum ada datanya.
-    const BIDANG_BAWAAN = ["Pendidikan"];
+    // Sesuai struktur kepengurusan PPG Maksel 2 (Desember 2026).
+    const BIDANG_BAWAAN = ["Kurikulum", "Tenaga Pendidik", "Kemandirian", "BK", "Sarpras", "Seni dan Olahraga", "Penggalang Dana", "Keputrian", "Tahfidz", "KMM"];
     const ADMIN_JABATAN = Object.keys(JABATAN_ROLE).filter(j => JABATAN_ROLE[j] === "admin");
     const profileFromDb = r => ({id:r.id,nama:r.nama,email:r.email,noHp:r.no_hp,jabatan:r.jabatan,kelompok:r.kelompok,desa:r.desa,role:r.role,status:r.status,createdAt:r.created_at});
     const profileToDb = r => { const x={}; put(x,"nama",r.nama); put(x,"no_hp",r.noHp); put(x,"jabatan",r.jabatan); put(x,"kelompok",r.kelompok===undefined?undefined:(r.kelompok||null)); put(x,"desa",r.desa===undefined?undefined:(r.desa||null)); put(x,"role",r.role); put(x,"status",r.status); return x; };

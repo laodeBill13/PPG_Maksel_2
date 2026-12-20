@@ -42,9 +42,9 @@ Semua yang diisi di satu menu otomatis ikut terhitung di **Dashboard**. Contohny
 
 ## 3. Hak Akses Pengguna
 
-Jabatan yang bisa mendaftar hanya **Ketua, Wakil Ketua, Sekretaris, Bidang Pendidikan, Bidang Kurikulum** (pengurus PPG) dan **Guru / Pengajar** (kelompok). Hak akses otomatis mengikuti jabatan:
+Jabatan yang bisa mendaftar hanya **Ketua, Wakil Ketua, Sekretaris, Bendahara**, pengurus bidang (**Kurikulum, Tenaga Pendidik, Kemandirian, BK, Sarpras, Seni dan Olahraga, Penggalang Dana, Keputrian, Tahfidz, KMM**) dan **Guru / Pengajar** (kelompok). Hak akses otomatis mengikuti jabatan:
 
-| Menu | Admin (Ketua, Wakil, Sekretaris) | Bidang Pendidikan / Kurikulum | Guru / Pengajar |
+| Menu | Admin (Ketua, Wakil, Sekretaris) | Bendahara & Pengurus Bidang | Guru / Pengajar |
 |---|:---:|:---:|:---:|
 | Database Generus | Kelola | Kelola | Lihat (kelompok sendiri) |
 | Laporan LUPG | Kelola | Kelola | Isi (kelompok sendiri) |
@@ -129,7 +129,7 @@ Kartu di bagian atas menampilkan jumlah dan persentase kehadiran. Klik salah sat
 Merencanakan dan memantau kegiatan organisasi.
 
 **Menambah program:** klik **Tambah Program**, lalu isi:
-- nama program, bidang (Pendidikan / Keagamaan / Sosial / Organisasi)
+- nama program, bidang (Kurikulum, Tenaga Pendidik, Kemandirian, BK, Sarpras, Seni dan Olahraga, Penggalang Dana, Keputrian, Tahfidz, KMM, atau bidang lain yang ada di Struktur Kepengurusan)
 - status (Aktif / Pending / Selesai / Ditunda)
 - tanggal mulai & selesai, penanggung jawab, prioritas
 - **progress** (geser 0–100%) dan deskripsi
