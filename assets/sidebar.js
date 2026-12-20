@@ -188,7 +188,7 @@ function tampilkanKreditSetelahLogin() {
     kartu.className = 'relative block w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden text-center transition-all duration-300 scale-95 opacity-0 hover:shadow-blue-900/30';
     kartu.innerHTML = `
         <div class="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-600 px-8 pt-10 pb-14">
-            <div class="w-20 h-20 mx-auto rounded-3xl bg-white/15 border border-white/30 text-white flex items-center justify-center text-3xl shadow-lg"><i class="fas fa-code"></i></div>
+            <div class="w-24 h-24 mx-auto rounded-3xl bg-white flex items-center justify-center shadow-lg ring-4 ring-white/25"><img src="assets/nadhestudio-logo.png" alt="Logo NadheStudio" width="80" height="80" class="w-20 h-20 object-contain"></div>
         </div>
         <div class="px-8 pb-8 -mt-8">
             <div class="bg-white rounded-2xl shadow-lg border border-slate-100 px-6 py-5">
