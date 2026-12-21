@@ -625,10 +625,13 @@ function updateKPI() {
 
 // ===== Bidang & Penanggung Jawab dari Struktur Kepengurusan =====
 const byLevelUrutan = (a, b) => (Number(a.level) || 9) - (Number(b.level) || 9) || (Number(a.urutan) || 0) - (Number(b.urutan) || 0);
+// Unsur pimpinan juga bisa menjadi "bidang" pemilik program kerja.
+const UNSUR_PIMPINAN = ['Ketua', 'Sekretaris', 'Bendahara'];
+const isUnsurPimpinan = bidang => UNSUR_PIMPINAN.includes(bidang);
 function buildBidangList() {
     const fromStruktur = [...struktur].filter(r => (r.bidang || '').trim()).sort(byLevelUrutan).map(r => r.bidang.trim());
     const fromProker = programs.map(p => (p.kategori || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'id'));
-    bidangList = [...new Set([...window.PPG_DB.BIDANG_BAWAAN(), ...fromStruktur, ...fromProker])];
+    bidangList = [...new Set([...UNSUR_PIMPINAN, ...window.PPG_DB.BIDANG_BAWAAN(), ...fromStruktur, ...fromProker])];
 }
 function fillBidangSelects() {
     const filter = document.getElementById('filterKategori');
@@ -651,12 +654,15 @@ function getPJ() {
 function populatePJ(keepValue = getPJ(), allowOther = document.getElementById('formPJSelect').value === PJ_LAINNYA) {
     const bidang = document.getElementById('formKategori').value;
     const named = struktur.filter(r => (r.nama || '').trim());
-    const bidangRows = named.filter(r => bidang && (r.bidang || '').trim() === bidang).sort(byLevelUrutan);
+    // Untuk unsur pimpinan, PJ diambil dari pengurus dengan jabatan tersebut (mis. semua Sekretaris).
+    const bidangRows = named.filter(r => bidang && (isUnsurPimpinan(bidang)
+        ? (r.jabatan || '').trim().toLowerCase() === bidang.toLowerCase()
+        : (r.bidang || '').trim() === bidang)).sort(byLevelUrutan);
     const harian = named.filter(r => Number(r.level) <= 2).sort(byLevelUrutan);
     const opt = r => `<option value="${esc(r.nama.trim())}">${esc(r.nama.trim())}${r.jabatan ? ` — ${esc(r.jabatan)}` : ''}</option>`;
     const sel = document.getElementById('formPJSelect');
     sel.innerHTML = '<option value="">— Pilih Penanggung Jawab —</option>'
-        + (bidangRows.length ? `<optgroup label="Bidang ${esc(bidang)}">${bidangRows.map(opt).join('')}</optgroup>` : '')
+        + (bidangRows.length ? `<optgroup label="${isUnsurPimpinan(bidang) ? '' : 'Bidang '}${esc(bidang)}">${bidangRows.map(opt).join('')}</optgroup>` : '')
         + (harian.length ? `<optgroup label="Pengurus Harian">${harian.map(opt).join('')}</optgroup>` : '')
         + `<option value="${PJ_LAINNYA}">Lainnya…</option>`;
     document.getElementById('pjHint').classList.toggle('hidden', bidangRows.length > 0);
@@ -1172,6 +1178,7 @@ async function loadPrograms() {
 if (location.hash==='#kalender') setView('kalender');
 window.addEventListener('hashchange',()=>{ if(location.hash==='#kalender'&&currentView!=='kalender') setView('kalender'); });
 loadPrograms();
+window.PPG_DB.realtime(['program_kerja', 'struktur_pengurus'], loadPrograms);
 </script>
 </body>
 </html>

@@ -487,6 +487,12 @@
         setTab(users.some(u => u.status === 'pending') ? 'pending' : 'approved');
     }
     init();
+    // Realtime: pendaftar baru langsung muncul tanpa refresh; tab yang sedang dibuka dipertahankan.
+    window.PPG_DB.realtime(['profiles'], async () => {
+        if (!P.isAdmin(me)) return;
+        try { users = await P.list(); render(); }
+        catch (error) { console.warn('Daftar pengguna gagal dimuat ulang:', error.message); }
+    });
     </script>
 </body>
 </html>

@@ -42,13 +42,15 @@ Semua yang diisi di satu menu otomatis ikut terhitung di **Dashboard**. Contohny
 
 ## 3. Hak Akses Pengguna
 
-Jabatan yang bisa mendaftar hanya **Ketua, Wakil Ketua, Sekretaris, Bendahara**, pengurus bidang (**Kurikulum, Tenaga Pendidik, Kemandirian, BK, Sarpras, Seni dan Olahraga, Penggalang Dana, Keputrian, Tahfidz, KMM**) dan **Guru / Pengajar** (kelompok). Hak akses otomatis mengikuti jabatan:
+Jabatan yang bisa mendaftar hanya **Pembina, Ketua, Wakil Ketua, Sekretaris, Bendahara**, pengurus bidang (**Kurikulum, Tenaga Pendidik, Kemandirian, BK, Sarpras, Seni dan Olahraga, Penggalang Dana, Keputrian, Tahfidz, KMM**) dan **Guru / Pengajar** (kelompok). Hak akses otomatis mengikuti jabatan:
 
-| Menu | Admin (Ketua, Wakil, Sekretaris) | Bendahara & Pengurus Bidang | Guru / Pengajar |
+| Menu | Admin (Pembina, Ketua, Wakil, Sekretaris) | Bendahara & Pengurus Bidang | Guru / Pengajar |
 |---|:---:|:---:|:---:|
 | Database Generus | Kelola | Kelola | Lihat (kelompok sendiri) |
 | Laporan LUPG | Kelola | Kelola | Isi (kelompok sendiri) |
-| Absensi, Program Kerja, Dokumentasi, Arsip | Kelola | Kelola | ❌ |
+| Absensi, Program Kerja | Kelola | Kelola | ❌ |
+| Dokumentasi | Kelola | Kelola | Lihat, unggah & unduh (kelompok sendiri) |
+| Arsip Dokumen | Kelola | Kelola | Lihat & unduh (kategori Kurikulum) |
 | Struktur Kepengurusan | Kelola | Lihat | Lihat |
 | Persetujuan User, Pengaturan | Kelola | ❌ | ❌ |
 
@@ -182,7 +184,7 @@ Klik **Lihat Detail** pada album untuk melihat gambar ukuran besar, serta tombol
 ### 🗂 Arsip Dokumen
 Penyimpanan berkas resmi organisasi (PDF, Excel, Word, gambar).
 
-**Mengunggah berkas:** klik **Unggah Dokumen**, lalu pilih file. Nama, ukuran, dan tipe terisi otomatis. Pilih kategori (Laporan LUPG, SK & Surat, Dokumentasi, Data Generus, Lainnya), isi tanggal dan catatan, lalu klik **Simpan**.
+**Mengunggah berkas:** klik **Unggah Dokumen**, lalu pilih file. Nama, ukuran, dan tipe terisi otomatis. Pilih kategori (Laporan LUPG, SK & Surat, Dokumentasi, Data Generus, Kurikulum, Lainnya), isi tanggal dan catatan, lalu klik **Simpan**.
 
 **Pada setiap berkas:**
 | Tombol | Fungsi |

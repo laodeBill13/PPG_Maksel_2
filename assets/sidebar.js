@@ -83,6 +83,9 @@ async function initSidebar() {
     if (profileLoaded && HALAMAN_PENGURUS.includes(halaman) && !window.PPG_DB?.profile.canManage(profile)) {
         window.location.replace('dashboard.html?akses=terbatas'); return;
     }
+    if (profileLoaded && HALAMAN_DOKUMEN.includes(halaman) && !window.PPG_DB?.profile.canOpenDokumen(profile)) {
+        window.location.replace('dashboard.html?akses=terbatas'); return;
+    }
     if (window.PPG_DB?.profile.isAdmin(profile)) {
         EXTRA_MENU.filter(item => item.adminOnly).forEach(injectMenu);
         highlightActiveLinks();
@@ -91,6 +94,8 @@ async function initSidebar() {
     document.dispatchEvent(new CustomEvent('ppg:profile', { detail: profile }));
 
     refreshSidebarBadges();
+    // Angka di menu ikut berubah saat data diubah dari perangkat lain.
+    window.PPG_DB?.realtime(['generus', 'absensi', 'program_kerja', 'profiles'], refreshSidebarBadges, { delay: 1500 });
     tampilkanKreditSetelahLogin();
 
     document.querySelectorAll('a[href="login.html"]').forEach(link => {
@@ -298,9 +303,11 @@ if (document.readyState === 'loading') {
     initSidebar();
 }
 
-// Absensi, Program Kerja, Dokumentasi & Arsip hanya untuk Ketua/Wakil/Sekretaris (admin) dan pengurus bidang (pengurus).
-// Menu & semua link ke halaman ini disembunyikan untuk User Kelompok dan Viewer.
-const HALAMAN_PENGURUS = ['absensi.html', 'program_kerja.html', 'dokumentasi.html', 'arsip.html'];
+// Absensi & Program Kerja hanya untuk admin (Pembina/Ketua/Wakil/Sekretaris) dan pengurus (Bendahara & bidang).
+// Dokumentasi & Arsip juga untuk Guru / Pengajar (Dokumentasi kelompoknya, Arsip kategori Kurikulum).
+// Menu & semua link ke halaman ini disembunyikan untuk role yang tidak berhak.
+const HALAMAN_PENGURUS = ['absensi.html', 'program_kerja.html'];
+const HALAMAN_DOKUMEN = ['dokumentasi.html', 'arsip.html'];
 
 // Tombol sesuai role. Tandai elemen dengan kelas:
 //   manage-only  → hanya admin & pengurus      admin-only → hanya admin
@@ -312,7 +319,8 @@ function terapkanHakAkses(profile, profileLoaded) {
     if (!document.getElementById('ppgHakAksesStyle')) {
         const style = document.createElement('style');
         style.id = 'ppgHakAksesStyle';
-        const linkPengurus = HALAMAN_PENGURUS.map(h => `body:not(.can-manage) a[href^="${h}"]`).join(', ');
+        const linkPengurus = HALAMAN_PENGURUS.map(h => `body:not(.can-manage) a[href^="${h}"]`)
+            .concat(HALAMAN_DOKUMEN.map(h => `body:not(.can-dokumen) a[href^="${h}"]`)).join(', ');
         style.textContent = 'body:not(.can-manage) .manage-only, body:not(.is-admin) .admin-only, body:not(.can-lupg) .lupg-only, ' + linkPengurus + ' { display: none !important; }'
             + ' body:not(.can-manage) .manage-click { pointer-events: none; cursor: default; }'
             + ' body:not(.can-manage) .manage-full { grid-column: 1 / -1; }';
@@ -323,4 +331,5 @@ function terapkanHakAkses(profile, profileLoaded) {
     document.body.classList.toggle('can-manage', manage);
     document.body.classList.toggle('is-admin', !profileLoaded || Boolean(P?.isAdmin(profile)));
     document.body.classList.toggle('can-lupg', manage || Boolean(P?.isKelompokUser(profile)));
+    document.body.classList.toggle('can-dokumen', manage || Boolean(P?.isKelompokUser(profile)));
 }

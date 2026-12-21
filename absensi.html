@@ -293,7 +293,7 @@
                     <!-- Real-Time Date Badge -->
                     <div class="hidden md:flex items-center gap-2 bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600">
                         <i class="far fa-calendar-alt text-blue-600"></i>
-                        <span id="liveDateText">Sabtu, 29 Agustus 2026</span>
+                        <span id="liveDateText"></span>
                     </div>
 
                     <!-- Notification Button -->
@@ -1372,12 +1372,20 @@
         }
 
         document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("liveDateText").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
             // Default date to today
             const today = window.PPG_DB.tanggalLokal();
             const addDateEl = document.getElementById("addDate");
             if (addDateEl) addDateEl.value = today;
 
             loadAbsensiData();
+            // Realtime: perubahan dari perangkat lain langsung tampil, halaman tabel dipertahankan.
+            window.PPG_DB.realtime(['absensi'], async () => {
+                const halaman = currentPage;
+                await loadAbsensiData();
+                currentPage = Math.min(halaman, Math.max(1, Math.ceil(filteredAbsensi.length / pageSize)));
+                renderTable();
+            });
             if (new URLSearchParams(window.location.search).has("tambah")) openModal("modalAddAbsensi");
         });
 

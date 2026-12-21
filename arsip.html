@@ -241,7 +241,7 @@
                 </div>
 
                 <!-- STATS ROW -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="manage-only grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Berkas</span>
@@ -283,12 +283,13 @@
                             <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
                             <input type="text" id="filterSearchArsip" oninput="applyArsipFilters()" placeholder="Cari nama dokumen atau catatan..." class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-300 bg-slate-50">
                         </div>
-                        <select id="filterKategoriArsip" onchange="applyArsipFilters()" class="border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-300">
+                        <select id="filterKategoriArsip" onchange="applyArsipFilters()" class="manage-only border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-300">
                             <option value="">Semua Kategori</option>
                             <option value="Laporan LUPG">Laporan LUPG</option>
                             <option value="SK & Surat">SK & Surat Resmi</option>
                             <option value="Dokumentasi">Dokumentasi Kegiatan</option>
                             <option value="Data Generus">Data Generus</option>
+                            <option value="Kurikulum">Kurikulum</option>
                             <option value="Lainnya">Lainnya</option>
                         </select>
                         <select id="filterTipeArsip" onchange="applyArsipFilters()" class="border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-300">
@@ -309,7 +310,7 @@
                     <h3 class="text-base font-bold text-slate-800 mb-4">Kategori Folder</h3>
                     <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
 
-                        <div onclick="filterByFolder('Laporan LUPG')" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                        <div onclick="filterByFolder('Laporan LUPG')" class="manage-only card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-xl transition duration-300"><i class="fas fa-file-invoice-dollar"></i></div>
                                 <div class="flex-1">
@@ -323,7 +324,7 @@
                             </div>
                         </div>
 
-                        <div onclick="filterByFolder('SK & Surat')" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                        <div onclick="filterByFolder('SK & Surat')" class="manage-only card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center text-xl transition duration-300"><i class="fas fa-stamp"></i></div>
                                 <div class="flex-1">
@@ -337,7 +338,7 @@
                             </div>
                         </div>
 
-                        <div onclick="filterByFolder('Dokumentasi')" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                        <div onclick="filterByFolder('Dokumentasi')" class="manage-only card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xl transition duration-300"><i class="fas fa-images"></i></div>
                                 <div class="flex-1">
@@ -351,7 +352,7 @@
                             </div>
                         </div>
 
-                        <div onclick="filterByFolder('Data Generus')" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                        <div onclick="filterByFolder('Data Generus')" class="manage-only card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center text-xl transition duration-300"><i class="fas fa-id-card"></i></div>
                                 <div class="flex-1">
@@ -362,6 +363,20 @@
                             <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                                 <span class="text-slate-400">Klik untuk filter</span>
                                 <i class="fas fa-arrow-right text-emerald-600 text-[11px] group-hover:translate-x-1 transition"></i>
+                            </div>
+                        </div>
+
+                        <div onclick="filterByFolder('Kurikulum')" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 group-hover:bg-violet-600 group-hover:text-white flex items-center justify-center text-xl transition duration-300"><i class="fas fa-book-open"></i></div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-sm text-slate-800 group-hover:text-violet-700 transition">Kurikulum</h4>
+                                    <p id="folderCountKurikulum" class="text-xs text-slate-500 mt-0.5">0 berkas</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                                <span class="text-slate-400">Klik untuk filter</span>
+                                <i class="fas fa-arrow-right text-violet-600 text-[11px] group-hover:translate-x-1 transition"></i>
                             </div>
                         </div>
 
@@ -432,6 +447,7 @@
                             <option value="SK & Surat">SK & Surat Resmi</option>
                             <option value="Dokumentasi">Dokumentasi Kegiatan</option>
                             <option value="Data Generus">Data Generus</option>
+                            <option value="Kurikulum">Kurikulum</option>
                             <option value="Lainnya">Lainnya</option>
                         </select>
                     </div>
@@ -496,7 +512,11 @@
 
     async function loadArsipData() {
         try {
-            currentArsipList = await window.PPG_DB.arsip.list();
+            const P = window.PPG_DB.profile;
+            const me = await P.me().catch(() => null);
+            const rows = await window.PPG_DB.arsip.list();
+            // Guru / Pengajar hanya melihat berkas Kurikulum (dijaga juga oleh RLS database).
+            currentArsipList = P.canManage(me) ? rows : rows.filter(x => x.kategori === 'Kurikulum');
         } catch (error) {
             currentArsipList = [];
             showToast(`Arsip gagal dimuat: ${error.message}`, 'error');
@@ -510,6 +530,7 @@
         const cSurat = currentArsipList.filter(x => x.kategori === 'SK & Surat').length;
         const cDok = currentArsipList.filter(x => x.kategori === 'Dokumentasi').length;
         const cGen = currentArsipList.filter(x => x.kategori === 'Data Generus').length;
+        const cKur = currentArsipList.filter(x => x.kategori === 'Kurikulum').length;
 
         const elLupg = document.getElementById('folderCountLUPG');
         const elSurat = document.getElementById('folderCountSurat');
@@ -520,6 +541,8 @@
         if (elSurat) elSurat.textContent = `${cSurat} berkas`;
         if (elDok) elDok.textContent = `${cDok} berkas`;
         if (elGen) elGen.textContent = `${cGen} berkas`;
+        const elKur = document.getElementById('folderCountKurikulum');
+        if (elKur) elKur.textContent = `${cKur} berkas`;
 
         const bulanIni = window.PPG_DB.tanggalLokal().slice(0, 7);
         const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
@@ -547,6 +570,7 @@
             case 'Data Generus': return 'bg-emerald-100 text-emerald-700';
             case 'SK & Surat': return 'bg-amber-100 text-amber-700';
             case 'Dokumentasi': return 'bg-rose-100 text-rose-700';
+            case 'Kurikulum': return 'bg-violet-100 text-violet-700';
             default: return 'bg-slate-100 text-slate-700';
         }
     }
@@ -698,8 +722,7 @@
 
     function unduhArsip(id) {
         const item=currentArsipList.find(x=>x.id==id); if(!item) return;
-        const url=window.PPG_DB.safeUrl(item.fileUrl);
-        if(url){const a=document.createElement('a');a.href=url;a.download=item.nama;a.target='_blank';a.rel='noopener';a.click();showToast(`Mengunduh berkas: ${item.nama}`,'success');return;}
+        if(window.PPG_DB.unduhFile(item.fileUrl,item.nama)){showToast(`Mengunduh berkas: ${item.nama}`,'success');return;}
         showToast(`Berkas "${item.nama}" hanya data contoh dan tidak memiliki file.`,'error');
     }
 
@@ -742,7 +765,10 @@
     updateClock(); setInterval(updateClock, 30000);
 
     // Initial Load
-    document.addEventListener('DOMContentLoaded', loadArsipData);
+    document.addEventListener('DOMContentLoaded', () => {
+        loadArsipData();
+        window.PPG_DB.realtime(['arsip_dokumen'], loadArsipData);
+    });
     </script>
 </body>
 </html>

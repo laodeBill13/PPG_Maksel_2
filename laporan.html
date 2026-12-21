@@ -582,7 +582,7 @@ function strukturTerlihat() {
     return window.PPG_WILAYAH.struktur.map(d => ({ desa: d.desa, kelompok: d.kelompok.filter(k => k === akses.kelompok) })).filter(d => d.kelompok.length);
 }
 
-async function loadLupgData() {
+async function loadLupgData(pilihTerbaru = true) {
     await initAkses();
     try {
         rawData = (await window.PPG_DB.lupg.list()).filter(bolehLihat);
@@ -590,7 +590,7 @@ async function loadLupgData() {
         rawData = [];
         showToast(`Laporan gagal dimuat: ${error.message}`, 'error');
     }
-    isiPilihanPeriode(true);
+    isiPilihanPeriode(pilihTerbaru);
     renderAll();
 }
 
@@ -942,6 +942,8 @@ function updateClock() {
 updateClock(); setInterval(updateClock,60000);
 setView('kehadiran');
 loadLupgData();
+// Realtime: periode yang sedang dilihat tidak berpindah saat data dimuat ulang.
+window.PPG_DB.realtime(['laporan_lupg'], () => loadLupgData(false));
 </script>
 </body>
 </html>

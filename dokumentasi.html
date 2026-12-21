@@ -438,6 +438,7 @@
                 </div>
                 <p id="detailDokDeskripsi" class="text-sm text-slate-600 mt-4 leading-relaxed break-words"></p>
                 <div class="flex flex-wrap justify-end gap-2 mt-6 pt-4 border-t border-slate-100">
+                    <button id="detailDokUnduh" type="button" class="hidden px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition items-center gap-2"><i class="fas fa-download"></i> Unduh Foto</button>
                     <a id="detailDokDrive" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition items-center gap-2"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</a>
                     <button onclick="closeModal('modalDetailDok')" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">Tutup</button>
                 </div>
@@ -464,6 +465,7 @@
     // Sama dengan kategori generus di database_generus.html.
     const TINGKATAN = ['PAUD', 'Caberawit', 'Pra Remaja', 'Remaja', 'Usia Nikah'];
     const UMUM = '__umum__'; // nilai filter untuk data tanpa kelompok/tingkatan
+    const AGENDA_PPG = 'Agenda PPG'; // label dokumentasi tanpa tingkatan (kegiatan PPG lintas tingkatan)
     const DRIVE_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|photos\.google\.com|photos\.app\.goo\.gl)$/i;
     let currentDokList = [];
     let selectedDetailId = null;
@@ -479,7 +481,7 @@
         select.replaceChildren();
         const opt = (v, l) => { const o = document.createElement('option'); o.value = v; o.textContent = l; return o; };
         select.append(opt('', semuaLabel));
-        if (select.id === 'filterTingkatanDok') select.append(opt(UMUM, 'Umum'));
+        if (select.id === 'filterTingkatanDok') select.append(opt(UMUM, AGENDA_PPG));
         TINGKATAN.forEach(t => select.append(opt(t, t)));
     }
 
@@ -490,7 +492,7 @@
 
     async function initDok() {
         isiPilihanTingkatan(document.getElementById('filterTingkatanDok'), 'Semua Tingkatan');
-        isiPilihanTingkatan(document.getElementById('inputTingkatanDok'), 'Umum (lintas tingkatan)');
+        isiPilihanTingkatan(document.getElementById('inputTingkatanDok'), AGENDA_PPG);
         const filterKel = document.getElementById('filterKelompokDok');
         const umumOpt = document.createElement('option'); umumOpt.value = UMUM; umumOpt.textContent = 'Umum (tanpa kelompok)';
         filterKel.options[0].after(umumOpt); // setelah "Semua Kelompok"; opsi lain ada di dalam optgroup
@@ -499,9 +501,12 @@
         try { myProfile = await DB.profile.me(); }
         catch (error) { myProfile = null; showToast(`Profil gagal dimuat: ${error.message}`, 'error'); }
         document.getElementById('btnTambahDok').classList.toggle('hidden', !canAdd());
-        if (kelompokSaya()) {
+        if (kelompokSaya() && canManageAll()) {
             const wrap = document.getElementById('rekapHanyaSayaWrap');
             wrap.classList.remove('hidden'); wrap.classList.add('flex');
+        } else if (kelompokSaya()) {
+            // Guru hanya bisa melihat dokumentasi kelompoknya, jadi rekap kelompok lain akan selalu kosong.
+            document.getElementById('rekapHanyaSaya').checked = true;
         }
         await loadDokData();
     }
@@ -531,7 +536,7 @@
     }
 
     const labelKelompok = item => item.kelompok ? `${item.kelompok}${item.desa ? ` · ${item.desa}` : ''}` : 'Umum';
-    const labelTingkatan = item => item.tingkatan || 'Umum';
+    const labelTingkatan = item => item.tingkatan || AGENDA_PPG;
 
     // ===== Rekap: kelompok (baris, per desa) × tingkatan (kolom) untuk satu bulan =====
     function renderRekapDok() {
@@ -672,6 +677,7 @@
                         <i class="fas fa-images"></i><span>${Number(raw.fotoCount) || 1} Foto</span>
                     </div>
                     <div class="flex items-center gap-2">
+                        ${imgUrl ? `<button onclick="unduhFotoDok(${id})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition text-xs" title="Unduh foto" aria-label="Unduh foto"><i class="fas fa-download"></i></button>` : ''}
                         ${driveBtn}
                         <button onclick="bukaDetailDok(${id})" class="text-xs font-semibold text-rose-600 hover:text-rose-800 flex items-center gap-1 transition">
                             Detail <i class="fas fa-arrow-right text-[10px]"></i>
@@ -875,6 +881,11 @@
         driveLink.classList.toggle('hidden', !driveUrl);
         driveLink.classList.toggle('inline-flex', Boolean(driveUrl));
 
+        const btnUnduh = document.getElementById('detailDokUnduh');
+        btnUnduh.classList.toggle('hidden', !imgUrl);
+        btnUnduh.classList.toggle('inline-flex', Boolean(imgUrl));
+        btnUnduh.onclick = () => unduhFotoDok(item.id);
+
         const badge = document.getElementById('detailDokKategoriBadge');
         badge.textContent = item.kategori;
         badge.className = `${getKategoriBadgeColor(item.kategori)} text-xs font-semibold px-3 py-1 rounded-full shadow`;
@@ -896,6 +907,15 @@
         btnEdit.onclick = () => editDokumentasi(item);
 
         openModal('modalDetailDok');
+    }
+
+    function unduhFotoDok(id) {
+        const item = currentDokList.find(x => x.id == id);
+        if (!item) return;
+        const ext = (String(item.storagePath || item.imageUrl || '').split('?')[0].match(/\.(jpe?g|png|webp|gif|heic)$/i) || ['', 'jpg'])[1];
+        const nama = `${String(item.judul || 'dokumentasi').replace(/[^\w\- ]+/g, '').trim() || 'dokumentasi'}.${ext}`;
+        if (DB.unduhFile(item.imageUrl, nama)) showToast(`Mengunduh foto: ${item.judul}`, 'success');
+        else showToast('Foto tidak tersedia untuk diunduh.', 'error');
     }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -927,7 +947,10 @@
     updateClock(); setInterval(updateClock, 30000);
 
     // Initial Load
-    document.addEventListener('DOMContentLoaded', initDok);
+    document.addEventListener('DOMContentLoaded', async () => {
+        await initDok();
+        DB.realtime(['dokumentasi'], loadDokData);
+    });
     </script>
 </body>
 </html>

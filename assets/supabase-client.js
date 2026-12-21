@@ -167,13 +167,13 @@
     const identity = x => x;
 
     // ===== Profil & hak akses pengguna =====
-    // role: admin (Ketua/Wakil/Sekretaris), pengurus (Bendahara & pengurus bidang), kelompok (Guru / Pengajar), viewer.
+    // role: admin (Pembina/Ketua/Wakil/Sekretaris), pengurus (Bendahara & pengurus bidang), kelompok (Guru / Pengajar), viewer.
     // viewer hanya peran sementara pendaftar sebelum disetujui. status: pending/approved/rejected.
     const ROLES = { admin:"Admin", pengurus:"Pengurus Bidang", kelompok:"Guru / Pengajar", viewer:"Belum ditentukan" };
     // Jabatan yang tersedia, dan hak akses yang diberikan saat admin menyetujui.
     // "Bidang Pendidikan" tidak lagi ada di struktur resmi, tetapi dipertahankan agar akun lama tetap dikenali.
-    const JABATAN_ROLE = { "Ketua":"admin", "Wakil Ketua":"admin", "Sekretaris":"admin", "Bendahara":"pengurus", "Bidang Kurikulum":"pengurus", "Bidang Tenaga Pendidik":"pengurus", "Bidang Kemandirian":"pengurus", "Bidang BK":"pengurus", "Bidang Sarpras":"pengurus", "Bidang Seni dan Olahraga":"pengurus", "Bidang Penggalang Dana":"pengurus", "Bidang Keputrian":"pengurus", "Bidang Tahfidz":"pengurus", "Bidang KMM":"pengurus", "Bidang Pendidikan":"pengurus", "Guru / Pengajar":"kelompok" };
-    const JABATAN_DAERAH = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Bidang Kurikulum", "Bidang Tenaga Pendidik", "Bidang Kemandirian", "Bidang BK", "Bidang Sarpras", "Bidang Seni dan Olahraga", "Bidang Penggalang Dana", "Bidang Keputrian", "Bidang Tahfidz", "Bidang KMM"];
+    const JABATAN_ROLE = { "Pembina":"admin", "Ketua":"admin", "Wakil Ketua":"admin", "Sekretaris":"admin", "Bendahara":"pengurus", "Bidang Kurikulum":"pengurus", "Bidang Tenaga Pendidik":"pengurus", "Bidang Kemandirian":"pengurus", "Bidang BK":"pengurus", "Bidang Sarpras":"pengurus", "Bidang Seni dan Olahraga":"pengurus", "Bidang Penggalang Dana":"pengurus", "Bidang Keputrian":"pengurus", "Bidang Tahfidz":"pengurus", "Bidang KMM":"pengurus", "Bidang Pendidikan":"pengurus", "Guru / Pengajar":"kelompok" };
+    const JABATAN_DAERAH = ["Pembina", "Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Bidang Kurikulum", "Bidang Tenaga Pendidik", "Bidang Kemandirian", "Bidang BK", "Bidang Sarpras", "Bidang Seni dan Olahraga", "Bidang Penggalang Dana", "Bidang Keputrian", "Bidang Tahfidz", "Bidang KMM"];
     const JABATAN_KELOMPOK = ["Guru / Pengajar"];
     // Bidang yang selalu tersedia di Struktur Kepengurusan & Program Kerja, walau belum ada datanya.
     // Sesuai struktur kepengurusan PPG Maksel 2 (Desember 2026).
@@ -199,6 +199,8 @@
         isAdmin: p => p?.status === "approved" && p.role === "admin",
         canManage: p => p?.status === "approved" && (p.role === "admin" || p.role === "pengurus"),
         isKelompokUser: p => p?.status === "approved" && p.role === "kelompok",
+        // Dokumentasi & Arsip: pengurus mengelola semua; Guru / Pengajar melihat Dokumentasi kelompoknya & Arsip Kurikulum.
+        canOpenDokumen: p => p?.status === "approved" && ["admin", "pengurus", "kelompok"].includes(p.role),
         async list() {
             if (!client) return [{ ...DEMO_PROFILE }];
             const { data, error } = await client.from("profiles").select("*").order("created_at", { ascending: false });
@@ -236,6 +238,37 @@
     // Pembersihan file setelah operasi database berhasil: gagal hapus file hanya meninggalkan file yatim, bukan metadata rusak.
     async function removeQuietly(bucket,path) { try { await remove(bucket,path); } catch (error) { console.warn(`File ${path} gagal dihapus dari ${bucket}:`, error.message); } }
 
+    // Realtime: panggil onChange (sekali per rentetan perubahan) setiap ada data berubah di salah satu tabel,
+    // dari perangkat mana pun. Hanya mode live. Juga memuat ulang saat tab kembali dibuka, untuk menutup
+    // perubahan yang terlewat selama koneksi tidur. Mengembalikan fungsi untuk berhenti berlangganan.
+    let realtimeSeq = 0;
+    function realtime(tables, onChange, { delay = 500 } = {}) {
+        if (!client || !tables?.length) return () => {};
+        let timer = null, sembunyi = false;
+        const jalankan = () => { clearTimeout(timer); timer = setTimeout(() => { try { Promise.resolve(onChange()).catch(e => console.warn("Realtime reload gagal:", e?.message)); } catch (e) { console.warn("Realtime reload gagal:", e?.message); } }, delay); };
+        const channel = client.channel(`ppg-rt-${++realtimeSeq}-${tables.join("-")}`);
+        tables.forEach(table => channel.on("postgres_changes", { event: "*", schema: "public", table }, jalankan));
+        channel.subscribe(status => { if (status === "CHANNEL_ERROR") console.warn("Realtime tidak tersambung untuk", tables.join(", ")); });
+        const onVisible = () => { if (document.hidden) sembunyi = true; else if (sembunyi) { sembunyi = false; jalankan(); } };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); client.removeChannel(channel); };
+    }
+
+    // Unduh berkas: URL Supabase Storage diberi ?download= agar browser menyimpan file, bukan hanya membukanya.
+    function unduhFile(url, namaFile) {
+        const aman = safeUrl(url);
+        if (!aman) return false;
+        let href = aman;
+        if (/\/storage\/v1\/object\/(sign|public)\//.test(aman)) {
+            const u = new URL(aman); u.searchParams.set("download", namaFile || ""); href = u.href;
+        }
+        const a = document.createElement("a");
+        a.href = href; a.download = namaFile || ""; a.rel = "noopener";
+        if (!/^(data:|blob:)/i.test(href) && !href.includes("download=")) a.target = "_blank";
+        document.body.appendChild(a); a.click(); a.remove();
+        return true;
+    }
+
     // Escape untuk interpolasi ke innerHTML (teks maupun atribut ber-kutip).
     const HTML_ESCAPES = { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" };
     function escapeHtml(value) { return value === null || value === undefined ? "" : String(value).replace(/[&<>"']/g, c => HTML_ESCAPES[c]); }
@@ -263,7 +296,7 @@
     window.PPG_DB = {
         isLive:()=>Boolean(client), getClient:()=>client, getConfig:()=>({...config}), isConfigLocked:()=>fileConfigured, setConfig,
         BIDANG_BAWAAN: () => [...BIDANG_BAWAAN],
-        escapeHtml, escapeRow, safeUrl, downloadCsv, tanggalLokal, LUPG_JENJANG,
+        escapeHtml, escapeRow, safeUrl, downloadCsv, tanggalLokal, LUPG_JENJANG, realtime, unduhFile,
         generus:service({table:"generus",key:"ppg_maksel2_generus_data",toDb:generusToDb,fromDb:generusFromDb}),
         absensi:service({table:"absensi",key:"ppg_maksel2_absensi_data",toDb:absensiToDb,fromDb:absensiFromDb}),
         proker:service({table:"program_kerja",key:"proker_data",toDb:prokerToDb,fromDb:prokerFromDb,bucket:"ppg-arsip",urlField:"rabUrl",pathField:"rabPath"}),

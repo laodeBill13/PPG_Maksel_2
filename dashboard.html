@@ -1497,8 +1497,10 @@
         }
 
         loadDashboardSummary();
+        // Realtime: ringkasan, grafik & aktivitas ikut berubah saat data diubah dari perangkat lain.
+        window.PPG_DB.realtime(['generus', 'absensi', 'program_kerja', 'laporan_lupg', 'arsip_dokumen', 'dokumentasi', 'struktur_pengurus'], loadDashboardSummary, { delay: 1000 });
         if (new URLSearchParams(window.location.search).get('akses') === 'terbatas') {
-            setTimeout(() => triggerToast('Akses Terbatas', 'Halaman tersebut khusus Ketua, Wakil, Sekretaris, dan pengurus bidang.', 'warning'), 300);
+            setTimeout(() => triggerToast('Akses Terbatas', 'Halaman tersebut tidak tersedia untuk akun Anda.', 'warning'), 300);
             history.replaceState(null, '', 'dashboard.html');
         }
 

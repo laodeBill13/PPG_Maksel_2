@@ -296,7 +296,7 @@
                     <!-- Real-Time Date & Clock Badge -->
                     <div class="hidden md:flex items-center gap-2 bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600">
                         <i class="far fa-calendar-alt text-blue-600"></i>
-                        <span id="liveDateText">Sabtu, 29 Agustus 2026</span>
+                        <span id="liveDateText"></span>
                     </div>
 
                     <!-- Notification Button -->
@@ -1129,7 +1129,7 @@
             let html = "";
             pageData.forEach(raw => {
                 const item = window.PPG_DB.escapeRow(raw);
-                const age = calculateAge(item.birthDate);
+                const umur = formatUmur(raw.birthDate, true);
                 const genderTag = item.gender === "L" 
                     ? '<span class="text-[10px] bg-blue-100 text-blue-700 font-bold px-1.5 py-0.5 rounded">L</span>' 
                     : '<span class="text-[10px] bg-pink-100 text-pink-700 font-bold px-1.5 py-0.5 rounded">P</span>';
@@ -1171,7 +1171,7 @@
                         </td>
                         <td class="p-4 hidden lg:table-cell">
                             <p class="font-medium text-slate-700">${item.birthDate || '-'}</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">${age ? age + ' Thn' : '-'}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${umur || '-'}</p>
                         </td>
                         <td class="p-4 font-mono text-slate-600 hidden lg:table-cell">
                             ${item.phone || '<span class="text-slate-400">-</span>'}
@@ -1211,6 +1211,28 @@
             const m = now.getMonth() - birth.getMonth();
             if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
             return age;
+        }
+
+        // Umur lengkap: tahun, bulan, hari (mis. "9 tahun 3 bulan 12 hari"). singkat=true untuk tabel.
+        function hitungUmurDetail(birthDateStr) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(birthDateStr || ''));
+            if (!m) return null;
+            const lahir = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            const kini = new Date(); kini.setHours(0, 0, 0, 0);
+            if (isNaN(lahir) || lahir > kini) return null;
+            let tahun = kini.getFullYear() - lahir.getFullYear();
+            let bulan = kini.getMonth() - lahir.getMonth();
+            let hari = kini.getDate() - lahir.getDate();
+            if (hari < 0) { bulan--; hari += new Date(kini.getFullYear(), kini.getMonth(), 0).getDate(); }
+            if (bulan < 0) { tahun--; bulan += 12; }
+            return { tahun, bulan, hari };
+        }
+        function formatUmur(birthDateStr, singkat = false) {
+            const u = hitungUmurDetail(birthDateStr);
+            if (!u) return '';
+            return singkat
+                ? `${u.tahun} thn ${u.bulan} bln ${u.hari} hr`
+                : `${u.tahun} tahun ${u.bulan} bulan ${u.hari} hari`;
         }
 
         // Render Pagination Numbers
@@ -1373,8 +1395,8 @@
             document.getElementById("detailCategoryGroup").innerText = `${item.category} • ${item.group}`;
             document.getElementById("detailVillage").innerText = item.village;
 
-            const age = calculateAge(item.birthDate);
-            document.getElementById("detailBirthDate").innerText = `${item.birthDate || '-'} ${age ? `(${age} Tahun)` : ''}`;
+            const umur = formatUmur(item.birthDate);
+            document.getElementById("detailBirthDate").innerText = `${item.birthDate || '-'}${umur ? ` (${umur})` : ''}`;
             document.getElementById("detailPhone").innerText = item.phone || '-';
             document.getElementById("detailParent").innerText = item.parent || '-';
             document.getElementById("detailAddress").innerText = item.address || '-';
@@ -1665,7 +1687,15 @@
 
         // Initialize on DOM Ready
         document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("liveDateText").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
             loadGenerusData();
+            // Realtime: data dari perangkat lain langsung tampil, halaman tabel yang sedang dibuka dipertahankan.
+            window.PPG_DB.realtime(['generus'], async () => {
+                const halaman = currentPage;
+                await loadGenerusData();
+                currentPage = Math.min(halaman, Math.max(1, Math.ceil(filteredGenerus.length / pageSize)));
+                renderTable();
+            });
         });
 
         // === MOBILE DRAWER SIDEBAR ===

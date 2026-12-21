@@ -466,6 +466,11 @@
         render();
     }
     init();
+    // Realtime: struktur yang diubah admin lain langsung tampil.
+    window.PPG_DB.realtime(['struktur_pengurus'], async () => {
+        try { rows = await window.PPG_DB.struktur.list(); render(); }
+        catch (error) { console.warn('Struktur gagal dimuat ulang:', error.message); }
+    });
     </script>
 </body>
 </html>
