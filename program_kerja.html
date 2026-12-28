@@ -365,8 +365,11 @@
             <div class="flex items-center justify-between mb-4">
                 <p id="resultCount" class="text-sm text-gray-500"></p>
                 <div class="flex gap-2">
-                    <button onclick="unduhSemuaProker()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition" title="Unduh daftar program (sesuai filter) dalam Excel">
-                        <i class="fas fa-download text-sm"></i><span class="hidden sm:inline">Unduh Excel</span>
+                    <button onclick="unduhSemuaProker('excel')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition" title="Unduh daftar program (sesuai filter) dalam Excel">
+                        <i class="fas fa-file-excel text-sm"></i><span class="hidden sm:inline">Excel</span>
+                    </button>
+                    <button onclick="unduhSemuaProker('pdf')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition" title="Unduh daftar program (sesuai filter) dalam PDF">
+                        <i class="fas fa-file-pdf text-sm"></i><span class="hidden sm:inline">PDF</span>
                     </button>
                     <button id="viewGrid" onclick="setView('grid')" class="p-2 rounded-xl bg-blue-600 text-white transition" title="Grid View">
                         <i class="fas fa-th-large text-sm"></i>
@@ -544,6 +547,22 @@
     </div>
 </div>
 
+<!-- MODAL PILIH FORMAT UNDUH -->
+<div id="modalUnduh" class="fixed inset-0 z-50 hidden modal-overlay bg-black/50 flex items-center justify-center p-6" onclick="if(event.target===this)closeModal('modalUnduh')">
+    <div class="modal-box bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-download text-green-600 text-2xl"></i>
+        </div>
+        <h3 class="text-lg font-bold text-gray-800 mb-1">Unduh Program Kerja</h3>
+        <p id="unduhNama" class="text-sm text-gray-500 mb-6"></p>
+        <div class="flex gap-3">
+            <button onclick="pilihFormatUnduh('excel')" class="flex-1 bg-green-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-green-700 transition"><i class="fas fa-file-excel mr-2"></i>Excel</button>
+            <button onclick="pilihFormatUnduh('pdf')" class="flex-1 bg-red-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-red-700 transition"><i class="fas fa-file-pdf mr-2"></i>PDF</button>
+        </div>
+        <button onclick="closeModal('modalUnduh')" class="mt-3 w-full text-sm text-gray-500 hover:text-gray-700 py-2">Batal</button>
+    </div>
+</div>
+
 <!-- MODAL HAPUS -->
 <div id="modalHapus" class="fixed inset-0 z-50 hidden modal-overlay bg-black/50 flex items-center justify-center p-6">
     <div class="modal-box bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center">
@@ -568,6 +587,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="assets/demo-seed.js"></script>
 <script src="assets/supabase-client.js"></script>
 <script src="assets/sidebar.js"></script>
@@ -742,19 +763,93 @@ function tulisExcel(sheets, namaFile) {
     });
     XLSX.writeFile(wb, `${namaFileAman(namaFile)}.xlsx`);
 }
-function unduhSemuaProker() {
+const tanggalHariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Font standar PDF tidak punya spasi khusus (mis. U+202F dari format Rupiah) → ganti spasi biasa.
+const teksPdf = v => String(v ?? '').replace(/[\u00A0\u202F\u2007]/g, ' ');
+const pdfSiap = () => {
+    if (window.jspdf?.jsPDF && typeof window.jspdf.jsPDF.API.autoTable === 'function') return true;
+    showToast('Modul PDF gagal dimuat, periksa koneksi internet','error'); return false;
+};
+// Judul, subjudul, dan nomor halaman PDF.
+function pdfKop(doc, judul, sub) {
+    const w = doc.internal.pageSize.getWidth();
+    doc.setFillColor(29, 78, 216); doc.rect(0, 0, w, 22, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(teksPdf(judul), 14, 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(teksPdf(sub), 14, 16.5);
+    doc.setTextColor(30);
+}
+function pdfNomorHalaman(doc) {
+    const n = doc.getNumberOfPages(), w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+    for (let i = 1; i <= n; i++) {
+        doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120);
+        doc.text(`PPG Maksel 2 · Dicetak ${fmtDate(tanggalHariIni())}`, 14, h - 7);
+        doc.text(`Halaman ${i} dari ${n}`, w - 14, h - 7, { align: 'right' });
+    }
+}
+const PDF_HEAD = { fillColor: [29, 78, 216], textColor: 255, fontStyle: 'bold' };
+
+function unduhSemuaProker(format = 'excel') {
     const data = getFiltered();
     if (!data.length) { showToast('Tidak ada program untuk diunduh','info'); return; }
-    const aoa = [['No', ...PROKER_KOLOM.map(k => k[0])], ...data.map((p, i) => [i + 1, ...PROKER_KOLOM.map(k => k[1](p) ?? '')])];
-    tulisExcel([['Program Kerja', aoa, [5, 32, 18, 24, 10, 10, 12, 16, 16, 22, 16, 24, 50]]],
-        `Program Kerja PPG Maksel 2 - ${new Date().toISOString().slice(0, 10)}`);
+    const namaFile = `Program Kerja PPG Maksel 2 - ${tanggalHariIni()}`;
+    if (format === 'pdf') {
+        if (!pdfSiap()) return;
+        const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        pdfKop(doc, 'Program Kerja PPG Maksel 2', `${data.length} program · diunduh ${fmtDate(tanggalHariIni())}`);
+        doc.autoTable({
+            startY: 28, margin: { left: 10, right: 10, bottom: 14 }, headStyles: PDF_HEAD,
+            styles: { fontSize: 7.5, cellPadding: 1.8, valign: 'top', overflow: 'linebreak' },
+            alternateRowStyles: { fillColor: [245, 247, 252] },
+            head: [['No', 'Nama Program', 'Bidang', 'Penanggung Jawab', 'Status', 'Prioritas', 'Progress', 'Periode', 'Lokasi', 'Anggaran', 'Deskripsi']],
+            body: data.map((p, i) => [i + 1, p.nama, p.kategori || '-', p.pj || '-', p.status || '-', p.prioritas || '-',
+                `${Number(p.progress) || 0}%`, `${fmtDate(p.tanggalMulai)} – ${fmtDate(p.tanggalSelesai)}`, p.lokasi || '-',
+                fmtRp(p.anggaran), p.deskripsi || '-'].map(teksPdf)),
+            columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 38, fontStyle: 'bold' }, 2: { cellWidth: 22 }, 3: { cellWidth: 26 },
+                4: { cellWidth: 15 }, 5: { cellWidth: 15 }, 6: { cellWidth: 15, halign: 'center' }, 7: { cellWidth: 30 }, 8: { cellWidth: 24 },
+                9: { cellWidth: 24, halign: 'right' }, 10: { cellWidth: 'auto' } },
+        });
+        pdfNomorHalaman(doc);
+        doc.save(`${namaFileAman(namaFile)}.pdf`);
+    } else {
+        const aoa = [['No', ...PROKER_KOLOM.map(k => k[0])], ...data.map((p, i) => [i + 1, ...PROKER_KOLOM.map(k => k[1](p) ?? '')])];
+        tulisExcel([['Program Kerja', aoa, [5, 32, 18, 24, 10, 10, 12, 16, 16, 22, 16, 24, 50]]], namaFile);
+    }
     showToast(`${data.length} program diunduh`,'success');
 }
-function unduhProker(id) {
+function unduhProker(id, format = 'excel') {
     const p = findProgram(id); if (!p) return;
+    const namaFile = `Proker - ${p.nama}`;
+    if (format === 'pdf') {
+        if (!pdfSiap()) return;
+        const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+        pdfKop(doc, 'Program Kerja PPG Maksel 2', p.nama || '-');
+        const baris = PROKER_KOLOM.map(([label, ambil]) => {
+            let v = ambil(p);
+            if (label === 'Anggaran (Rp)') { label = 'Anggaran'; v = fmtRp(p.anggaran); }
+            if (label === 'Progress (%)') { label = 'Progress'; v = `${v}%`; }
+            return [label, teksPdf(v === '' || v == null ? '-' : v)];
+        });
+        doc.autoTable({
+            startY: 30, margin: { left: 14, right: 14, bottom: 14 }, theme: 'grid',
+            styles: { fontSize: 10, cellPadding: 3, valign: 'top', overflow: 'linebreak' },
+            columnStyles: { 0: { cellWidth: 45, fontStyle: 'bold', fillColor: [241, 245, 255] }, 1: { cellWidth: 'auto' } },
+            body: baris,
+        });
+        pdfNomorHalaman(doc);
+        doc.save(`${namaFileAman(namaFile)}.pdf`);
+        return;
+    }
     const aoa = [['Program Kerja PPG Maksel 2', ''], ['', ''], ...PROKER_KOLOM.map(k => [k[0], k[1](p) ?? ''])];
-    tulisExcel([['Program', aoa, [20, 60]]], `Proker - ${p.nama}`);
+    tulisExcel([['Program', aoa, [20, 60]]], namaFile);
 }
+let unduhId = null;
+function bukaPilihUnduh(id) {
+    const p = findProgram(id); if (!p) return;
+    unduhId = id;
+    document.getElementById('unduhNama').textContent = p.nama || '';
+    document.getElementById('modalUnduh').classList.remove('hidden');
+}
+function pilihFormatUnduh(format) { closeModal('modalUnduh'); if (unduhId != null) unduhProker(unduhId, format); }
 
 function getFiltered() {
     const q = document.getElementById('searchInput').value.toLowerCase();
@@ -834,7 +929,7 @@ function renderCard(raw) {
             <div class="flex items-center gap-2 mb-5 text-xs text-gray-400"><i class="fas fa-calendar-alt"></i><span>${fmtDate(pr.tanggalMulai)} – ${fmtDate(pr.tanggalSelesai)}</span></div>
             <div class="flex gap-2 mt-auto">
                 <button onclick="openDetail(${id})" class="flex-1 bg-gray-50 hover:bg-gray-100 text-gray-700 py-2 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5"><i class="fas fa-eye"></i> Detail</button>
-                <button onclick="unduhProker(${id})" class="px-3 bg-green-50 hover:bg-green-100 text-green-700 py-2 rounded-xl text-xs font-medium transition" title="Unduh program"><i class="fas fa-download"></i></button>
+                <button onclick="bukaPilihUnduh(${id})" class="px-3 bg-green-50 hover:bg-green-100 text-green-700 py-2 rounded-xl text-xs font-medium transition" title="Unduh program"><i class="fas fa-download"></i></button>
                 <button onclick="openEditModal(${id})" class="manage-only flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5"><i class="fas fa-edit"></i> Edit</button>
                 <button onclick="openHapus(${id})" class="manage-only px-3 bg-red-50 hover:bg-red-100 text-red-600 py-2 rounded-xl text-xs font-medium transition"><i class="fas fa-trash"></i></button>
             </div>
@@ -866,7 +961,7 @@ function renderListItem(raw) {
         </div>
         <div class="flex gap-2 flex-shrink-0">
             <button onclick="openDetail(${id})" class="p-2 bg-gray-50 hover:bg-gray-100 rounded-xl text-gray-600 transition"><i class="fas fa-eye text-sm"></i></button>
-            <button onclick="unduhProker(${id})" class="p-2 bg-green-50 hover:bg-green-100 rounded-xl text-green-700 transition" title="Unduh program"><i class="fas fa-download text-sm"></i></button>
+            <button onclick="bukaPilihUnduh(${id})" class="p-2 bg-green-50 hover:bg-green-100 rounded-xl text-green-700 transition" title="Unduh program"><i class="fas fa-download text-sm"></i></button>
             <button onclick="openEditModal(${id})" class="manage-only p-2 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-600 transition"><i class="fas fa-edit text-sm"></i></button>
             <button onclick="openHapus(${id})" class="manage-only p-2 bg-red-50 hover:bg-red-100 rounded-xl text-red-500 transition"><i class="fas fa-trash text-sm"></i></button>
         </div>
@@ -932,7 +1027,10 @@ function openDetail(rawId) {
                     <div class="h-full ${pc} rounded-full progress-bar" style="width:0%" data-progress="${pr.progress}"></div>
                 </div>
             </div>
-            <button onclick="unduhProker(${id})" class="w-full bg-green-50 hover:bg-green-100 text-green-700 py-3 rounded-xl text-sm font-medium transition"><i class="fas fa-download mr-2"></i>Unduh Program (Excel)</button>
+            <div class="flex gap-3">
+                <button onclick="unduhProker(${id},'excel')" class="flex-1 bg-green-50 hover:bg-green-100 text-green-700 py-3 rounded-xl text-sm font-medium transition"><i class="fas fa-file-excel mr-2"></i>Unduh Excel</button>
+                <button onclick="unduhProker(${id},'pdf')" class="flex-1 bg-red-50 hover:bg-red-100 text-red-700 py-3 rounded-xl text-sm font-medium transition"><i class="fas fa-file-pdf mr-2"></i>Unduh PDF</button>
+            </div>
             <div class="manage-only flex gap-3 pt-2">
                 <button onclick="closeModal('modalDetail');openEditModal(${id})" class="flex-1 bg-blue-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-blue-700 transition"><i class="fas fa-edit mr-2"></i>Edit Program</button>
                 <button onclick="closeModal('modalDetail');openHapus(${id})" class="px-4 bg-red-50 text-red-600 py-3 rounded-xl text-sm font-medium hover:bg-red-100 transition"><i class="fas fa-trash"></i></button>
