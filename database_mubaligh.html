@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPG Maksel 2 - Database MT-MS</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Supabase JS Client CDN (Ready for live integration) -->
+    <script src="assets/config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08), 0 4px 8px -4px rgba(0, 0, 0, 0.03);
+        }
+
+        /* Print styles for export PDF */
+        @media print {
+            aside, header, #filterSection, #paginationControls, .no-print {
+                display: none !important;
+            }
+            body, main {
+                background: white !important;
+                padding: 0 !important;
+            }
+            #tableContainer {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+
+        /* === MOBILE DRAWER SIDEBAR === */
+        #mobileSidebarDrawer {
+            transform: translateX(-100%);
+            transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #mobileSidebarDrawer.drawer-open {
+            transform: translateX(0);
+        }
+        #drawerOverlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #drawerOverlay.overlay-visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- ================= MOBILE DRAWER OVERLAY ================= -->
+    <div id="drawerOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 md:hidden" onclick="closeMobileDrawer()"></div>
+
+    <!-- ================= MOBILE DRAWER SIDEBAR ================= -->
+    <aside id="mobileSidebarDrawer" class="fixed top-0 left-0 h-full w-72 bg-gradient-to-b from-blue-700 to-blue-900 text-white flex flex-col justify-between shadow-2xl z-50 md:hidden overflow-y-auto">
+        <div class="absolute top-4 right-4">
+            <button onclick="closeMobileDrawer()" class="w-9 h-9 rounded-xl bg-blue-600/50 hover:bg-blue-600 text-white flex items-center justify-center transition">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+        </div>
+        <div>
+            <div class="p-6 border-b border-blue-600/60 flex items-center gap-3 pr-14">
+                <div class="w-11 h-11 bg-white text-blue-700 rounded-2xl flex items-center justify-center font-bold text-xl shadow-md shrink-0">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">PPG Maksel 2</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <p class="text-xs text-blue-200 font-medium">Sistem Generus Terpadu</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3">
+                <p class="px-3 text-[11px] font-semibold text-blue-300 uppercase tracking-wider mb-2">Menu Utama</p>
+                <nav class="space-y-1.5" id="sidebarMenuMobile">
+                    <a href="dashboard.html" class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium"><i class="fas fa-chart-pie w-5 text-center text-base"></i><span>Dashboard</span></a>
+                    <a href="database_generus.html" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium"><div class="flex items-center gap-3.5"><i class="fas fa-user-graduate w-5 text-center text-base"></i><span>Database Generus</span></div><span data-badge="generus" class="bg-blue-600/60 text-xs px-2 py-0.5 rounded-full font-semibold">–</span></a>
+                    <a href="absensi.html" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium"><div class="flex items-center gap-3.5"><i class="fas fa-clipboard-check w-5 text-center text-base"></i><span>Absensi & Presensi</span></div><span data-badge="absensi" class="bg-emerald-500/80 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold">–</span></a>
+                    <a href="program_kerja.html" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium"><div class="flex items-center gap-3.5"><i class="fas fa-tasks w-5 text-center text-base"></i><span>Program Kerja</span></div><span data-badge="proker" class="bg-amber-500/80 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold">–</span></a>
+                    <a href="laporan.html" class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium"><i class="fas fa-file-invoice-dollar w-5 text-center text-base"></i><span>Laporan LUPG</span></a>
+                    <a href="dokumentasi.html" class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium"><i class="fas fa-photo-video w-5 text-center text-base"></i><span>Dokumentasi</span></a>
+                    <a href="arsip.html" class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium"><i class="fas fa-folder-open w-5 text-center text-base"></i><span>Arsip Dokumen</span></a>
+                    <a href="pengaturan.html" class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium"><i class="fas fa-sliders-h w-5 text-center text-base"></i><span>Pengaturan</span></a>
+                </nav>
+            </div>
+        </div>
+        <div class="p-4 border-t border-blue-600/60 space-y-3">
+            <div class="bg-blue-800/60 rounded-xl p-3 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-500 text-white flex items-center justify-center font-bold text-sm shadow"><i class="fas fa-shield-alt"></i></div>
+                <div class="overflow-hidden">
+                    <p class="text-xs font-semibold text-white truncate">Wilayah Maksel 2</p>
+                    <p class="text-[11px] text-blue-200">Tahun 2026/2027</p>
+                </div>
+            </div>
+            <a href="login.html" class="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-white font-medium text-sm transition shadow-sm">
+                <i class="fas fa-sign-out-alt text-xs"></i><span>Keluar Sistem</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="flex min-h-screen">
+
+        <!-- ================= DESKTOP SIDEBAR ================= -->
+        <aside class="hidden md:flex sticky top-0 h-screen overflow-hidden w-72 bg-gradient-to-b from-blue-700 to-blue-900 text-white flex-col shadow-xl z-20 shrink-0">
+            
+            <div class="flex-1 min-h-0 overflow-y-auto">
+                <!-- Brand Header -->
+                <div class="p-6 border-b border-blue-600/60 flex items-center gap-3">
+                    <div class="w-11 h-11 bg-white text-blue-700 rounded-2xl flex items-center justify-center font-bold text-xl shadow-md">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white">
+                            PPG Maksel 2
+                        </h1>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <p class="text-xs text-blue-200 font-medium">
+                                Sistem Generus Terpadu
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Links (Direct Screens) -->
+                <div class="px-4 py-3">
+                    <p class="px-3 text-[11px] font-semibold text-blue-300 uppercase tracking-wider mb-2">
+                        Menu Utama
+                    </p>
+                    <nav class="space-y-1.5" id="sidebarMenu">
+                        <a href="dashboard.html"
+                            class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <i class="fas fa-chart-pie w-5 text-center text-base"></i>
+                            <span>Dashboard</span>
+                        </a>
+
+                        <a href="database_generus.html"
+                            class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <div class="flex items-center gap-3.5">
+                                <i class="fas fa-user-graduate w-5 text-center text-base"></i>
+                                <span>Database Generus</span>
+                            </div>
+                            <span data-badge="generus" class="bg-blue-600/60 text-xs px-2 py-0.5 rounded-full font-semibold">–</span>
+                        </a>
+
+                        <a href="absensi.html"
+                            class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <div class="flex items-center gap-3.5">
+                                <i class="fas fa-clipboard-check w-5 text-center text-base"></i>
+                                <span>Absensi & Presensi</span>
+                            </div>
+                            <span data-badge="absensi" class="bg-emerald-500/80 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold">–</span>
+                        </a>
+
+                        <a href="program_kerja.html"
+                            class="sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <div class="flex items-center gap-3.5">
+                                <i class="fas fa-tasks w-5 text-center text-base"></i>
+                                <span>Program Kerja</span>
+                            </div>
+                            <span data-badge="proker" class="bg-amber-500/80 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold">–</span>
+                        </a>
+
+                        <a href="laporan.html"
+                            class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <i class="fas fa-file-invoice-dollar w-5 text-center text-base"></i>
+                            <span>Laporan LUPG</span>
+                        </a>
+
+                        <a href="dokumentasi.html"
+                            class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <i class="fas fa-photo-video w-5 text-center text-base"></i>
+                            <span>Dokumentasi</span>
+                        </a>
+
+                        <a href="arsip.html"
+                            class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <i class="fas fa-folder-open w-5 text-center text-base"></i>
+                            <span>Arsip Dokumen</span>
+                        </a>
+
+                        <a href="pengaturan.html"
+                            class="sidebar-link flex items-center gap-3.5 px-4 py-3 rounded-xl transition text-sm font-medium">
+                            <i class="fas fa-sliders-h w-5 text-center text-base"></i>
+                            <span>Pengaturan</span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Footer / User & Logout -->
+            <div class="p-4 border-t border-blue-600/60 space-y-3">
+                <div class="bg-blue-800/60 rounded-xl p-3 flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-blue-500 text-white flex items-center justify-center font-bold text-sm shadow">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-semibold text-white truncate">Wilayah Maksel 2</p>
+                        <p class="text-[11px] text-blue-200">Tahun 2026/2027</p>
+                    </div>
+                </div>
+
+                <a href="login.html"
+                    class="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-white font-medium text-sm transition shadow-sm">
+                    <i class="fas fa-sign-out-alt text-xs"></i>
+                    <span>Keluar Sistem</span>
+                </a>
+            </div>
+
+        </aside>
+
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-x-clip">
+
+            <!-- MOBILE TOPBAR -->
+            <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30 shadow-sm flex items-center justify-between gap-3">
+                <button onclick="openMobileDrawer()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0">
+                    <i class="fas fa-bars text-base"></i>
+                </button>
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-7 h-7 bg-blue-700 text-white rounded-lg flex items-center justify-center font-bold shrink-0">
+                        <i class="fas fa-user-tie text-[10px]"></i>
+                    </div>
+                    <span class="font-bold text-slate-800 text-sm truncate">Database MT-MS</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openTambah()" class="manage-only w-10 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 text-white flex items-center justify-center transition" title="Tambah Data MT-MS" aria-label="Tambah Data MT-MS">
+                        <i class="fas fa-user-plus text-sm"></i>
+                    </button>
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm" data-user-initial aria-hidden="true"></div>
+                </div>
+            </header>
+
+            <!-- DESKTOP TOPBAR -->
+            <header class="hidden md:flex bg-white border-b border-slate-200 px-8 py-4 sticky top-0 z-10 shadow-xs flex-wrap justify-between items-center gap-4">
+                
+                <!-- Breadcrumbs & Title -->
+                <div>
+                    <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
+                        <a href="dashboard.html" class="font-semibold text-blue-700 hover:underline">PPG Maksel 2</a>
+                        <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                        <span>Database MT-MS</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 tracking-tight">
+                        Database MT-MS PPG Maksel 2
+                    </h2>
+                </div>
+
+                <!-- Action Controls & Status -->
+                <div class="flex items-center gap-4">
+                    
+                    <!-- Supabase Connection Indicator -->
+                    <div id="supabaseStatusBadge" class="hidden sm:flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-medium text-emerald-700" title="Mode Penyimpanan Data">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="storageModeText">Local Data Ready (Supabase Ready)</span>
+                    </div>
+
+                    <!-- Real-Time Date & Clock Badge -->
+                    <div class="hidden md:flex items-center gap-2 bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600">
+                        <i class="far fa-calendar-alt text-blue-600"></i>
+                        <span id="liveDateText"></span>
+                    </div>
+
+                    <!-- Notification Button -->
+                    <div class="relative">
+                        <button onclick="triggerToast('Notifikasi Sistem', 'Semua data MT-MS telah tersinkronisasi.', 'info')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Notifikasi">
+                            <i class="fas fa-bell text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- User Profile Pill -->
+                    <div class="flex items-center gap-3 pl-2 border-l border-slate-200">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm" data-user-initial aria-hidden="true"></div>
+                        <div class="hidden sm:block">
+                            <p class="font-semibold text-xs text-slate-800 leading-tight" data-user-name>Memuat...</p>
+                            <p class="text-[11px] text-emerald-600 font-medium" data-user-role></p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- ================= CONTENT BODY ================= -->
+            <!-- ================= CONTENT BODY ================= -->
+            <div class="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-8 flex-1">
+
+                <!-- 1. HEADER BANNER & ACTION BAR -->
+                <div class="bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white shadow-lg relative overflow-hidden">
+                    <div class="relative z-1 flex flex-wrap items-center justify-between gap-6">
+                        <div class="max-w-xl">
+                            <span class="bg-blue-500/40 border border-blue-400/30 text-blue-100 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 mb-2">
+                                <i class="fas fa-database text-[10px]"></i> Manajemen Data Master
+                            </span>
+                            <h2 class="text-2xl font-extrabold tracking-tight">
+                                Data Mubaligh / Mubalighot
+                            </h2>
+                            <p class="text-blue-100 text-xs sm:text-sm mt-1 leading-relaxed">
+                                Kelola data Mubaligh Tugasan (MT) dan Mubaligh Setempat (MS) di seluruh kelompok dan desa binaan Maksel 2.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="openTambah()" class="manage-only bg-white text-blue-800 hover:bg-blue-50 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-sm transition">
+                                <i class="fas fa-user-plus text-blue-600"></i>
+                                + Tambah Data MT-MS
+                            </button>
+                            <button onclick="exportToExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-sm transition">
+                                <i class="fas fa-file-excel"></i>
+                                Export Excel
+                            </button>
+                            <button onclick="window.print()" class="bg-blue-600/80 hover:bg-blue-600 text-white font-medium px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-2 border border-blue-400/30 transition">
+                                <i class="fas fa-print"></i>
+                                Cetak PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. STATISTIK MT & MS (FILTER CEPAT) -->
+                <div>
+                    <div class="flex items-center justify-between mb-3 gap-3">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            Filter Cepat MT / MS
+                        </p>
+                        <span class="text-xs text-blue-600 font-medium cursor-pointer hover:underline shrink-0" onclick="resetAllFilters()">
+                            <i class="fas fa-undo text-[10px] mr-1"></i> Tampilkan Semua
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                        <div onclick="filterByTipe('MT')" id="cardStatMT" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-500 group-hover:text-blue-700 transition">MT · Mubaligh Tugasan</span>
+                                <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-xs">
+                                    <i class="fas fa-route"></i>
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-extrabold text-blue-700 mt-2" id="countMT">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1" id="rincianMT">0 Mubaligh · 0 Mubalighot</p>
+                        </div>
+
+                        <div onclick="filterByTipe('MS')" id="cardStatMS" class="card-hover bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs cursor-pointer group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-500 group-hover:text-emerald-700 transition">MS · Mubaligh Setempat</span>
+                                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                                    <i class="fas fa-house-user"></i>
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-extrabold text-emerald-600 mt-2" id="countMS">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1" id="rincianMS">0 Mubaligh · 0 Mubalighot</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. FILTER & SEARCH CONTROLS SECTION -->
+                <div id="filterSection" class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-filter text-blue-600 text-sm"></i>
+                            <h4 class="font-bold text-sm text-slate-800">Filter & Pencarian Data</h4>
+                        </div>
+                        <button onclick="resetAllFilters()" class="text-xs text-slate-500 hover:text-blue-700 font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition">
+                            <i class="fas fa-undo text-[10px] mr-1"></i> Reset Filter
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
+                        <div>
+                            <label for="filterSearch" class="block text-[11px] font-semibold text-slate-600 mb-1">Cari Nama / No HP</label>
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Ketik nama..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="filterTipe" class="block text-[11px] font-semibold text-slate-600 mb-1">MT / MS</label>
+                            <select id="filterTipe" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                <option value="">Semua MT & MS</option>
+                                <option value="MT">MT (Mubaligh Tugasan)</option>
+                                <option value="MS">MS (Mubaligh Setempat)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterGender" class="block text-[11px] font-semibold text-slate-600 mb-1">Mubaligh / Mubalighot</label>
+                            <select id="filterGender" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                <option value="">Semua</option>
+                                <option value="L">Mubaligh</option>
+                                <option value="P">Mubalighot</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterJenjang" class="block text-[11px] font-semibold text-slate-600 mb-1">Jenjang</label>
+                            <select id="filterJenjang" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                <option value="">Semua Jenjang</option>
+                                <option value="Belum Nikah">Belum Nikah</option>
+                                <option value="Berumah Tangga">Berumah Tangga</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterGroup" class="block text-[11px] font-semibold text-slate-600 mb-1">Kelompok</label>
+                            <select id="filterGroup" data-wilayah="kelompok" data-semua="Semua Kelompok" onchange="onFilterKelompok()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label for="filterVillage" class="block text-[11px] font-semibold text-slate-600 mb-1">Desa / Wilayah</label>
+                            <select id="filterVillage" data-wilayah="desa" data-semua="Semua Desa" onchange="onFilterDesa()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label for="filterStatus" class="block text-[11px] font-semibold text-slate-600 mb-1">Status Keaktifan</label>
+                            <select id="filterStatus" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                <option value="">Semua Status</option>
+                                <option value="Aktif">Aktif</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3b. REKAP JUMLAH MT / MS -->
+                <div id="rekapSection" class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="font-bold text-sm text-slate-800">Rekap Jumlah MT / MS</span>
+                            <p id="rekapScope" class="text-xs text-slate-500 mt-0.5">Memuat data...</p>
+                        </div>
+                        <div class="flex items-center gap-2 no-print">
+                            <button id="rekapBack" onclick="rekapNaik()" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition"><i class="fas fa-arrow-left mr-1"></i> Semua Desa</button>
+                            <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition"><i class="fas fa-file-excel"></i> Export Excel</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs">
+                            <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th id="rekapLabelCol" class="p-3 font-semibold text-left">Desa</th>
+                                    <th class="p-3 font-semibold text-center">MT</th>
+                                    <th class="p-3 font-semibold text-center">MS</th>
+                                    <th class="p-3 font-semibold text-center bg-blue-50 text-blue-800">Total</th>
+                                    <th class="p-3 font-semibold text-center">Mubaligh</th>
+                                    <th class="p-3 font-semibold text-center">Mubalighot</th>
+                                    <th class="p-3 font-semibold text-center">Belum Nikah</th>
+                                    <th class="p-3 font-semibold text-center">Berumah Tangga</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekapBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                    <p class="px-6 py-3 text-[11px] text-slate-400 border-t border-slate-100 no-print">Pilih <strong>Desa</strong>, <strong>Kelompok</strong>, atau <strong>Status</strong> pada filter di atas, atau klik nama desa pada tabel, untuk melihat rekap lebih rinci.</p>
+                </div>
+
+                <!-- 4. DATA TABLE SECTION -->
+                <div id="tableContainer" class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm text-slate-800">Daftar MT-MS</span>
+                            <span id="filteredCountBadge" class="bg-blue-100 text-blue-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">Memuat data...</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-500 no-print">
+                            <span>Tampilkan:</span>
+                            <select id="pageSizeSelect" onchange="changePageSize()" class="border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 focus:outline-none">
+                                <option value="10" selected>10 baris</option>
+                                <option value="25">25 baris</option>
+                                <option value="50">50 baris</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100 uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th class="p-4">Nama</th>
+                                    <th class="p-4 hidden sm:table-cell">MT / MS · Jenjang</th>
+                                    <th class="p-4 hidden md:table-cell">Kelompok & Desa</th>
+                                    <th class="p-4 hidden lg:table-cell">TTL / Usia</th>
+                                    <th class="p-4 hidden lg:table-cell">No HP</th>
+                                    <th class="p-4 text-center">Status</th>
+                                    <th class="p-4 text-right no-print">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mubalighTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="emptyState" class="hidden p-12 text-center">
+                        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fas fa-user-slash"></i>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-700">Data MT-MS Tidak Ditemukan</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                            Coba sesuaikan kata kunci pencarian atau reset filter untuk melihat seluruh data.
+                        </p>
+                        <button onclick="resetAllFilters()" class="mt-4 px-4 py-2 bg-blue-700 text-white rounded-xl text-xs font-semibold hover:bg-blue-800 transition">Reset Filter</button>
+                    </div>
+
+                    <div id="paginationControls" class="px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 no-print">
+                        <div class="text-xs text-slate-500" id="paginationInfo"></div>
+                        <div class="flex items-center gap-1.5" id="paginationButtons"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <footer class="bg-white border-t border-slate-200 px-8 py-4 text-center text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2 no-print">
+                <span>&copy; 2026 PPG Makassar Selatan 2 (Maksel 2). Database MT-MS.</span>
+                <span class="text-slate-400 font-mono text-[11px]">Mubaligh Tugasan &amp; Mubaligh Setempat</span>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. MODAL TAMBAH / EDIT -->
+    <div id="modalFormMubaligh" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button onclick="closeModal('modalFormMubaligh')" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center" aria-label="Tutup">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div id="formIcon" class="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-base font-bold">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <div>
+                    <h3 id="formTitle" class="text-base font-bold text-slate-800">Tambah Data MT-MS</h3>
+                    <p id="formSubtitle" class="text-xs text-slate-500">Mulai dengan memilih MT atau MS</p>
+                </div>
+            </div>
+
+            <form id="formMubaligh" onsubmit="handleSimpan(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="formId">
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1.5">MT / MS <span class="text-red-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="MT atau MS">
+                        <label class="tipe-opt flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:ring-1 has-[:checked]:ring-blue-600">
+                            <input type="radio" name="formTipe" value="MT" required class="mt-0.5 accent-blue-700">
+                            <span><span class="block font-bold text-slate-800">MT</span><span class="text-[11px] text-slate-500">Mubaligh Tugasan</span></span>
+                        </label>
+                        <label class="tipe-opt flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:ring-1 has-[:checked]:ring-emerald-600">
+                            <input type="radio" name="formTipe" value="MS" required class="mt-0.5 accent-emerald-600">
+                            <span><span class="block font-bold text-slate-800">MS</span><span class="text-[11px] text-slate-500">Mubaligh Setempat</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formGender" class="block font-semibold text-slate-700 mb-1">Jenis Kelamin <span class="text-red-500">*</span></label>
+                        <select id="formGender" required onchange="updateSebutan()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="" disabled selected>Pilih jenis kelamin</option>
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <span class="block font-semibold text-slate-700 mb-1">Sebutan (otomatis)</span>
+                        <div id="formSebutan" class="w-full rounded-xl px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-400 font-semibold">Pilih jenis kelamin</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="formName" class="block font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+                    <input type="text" id="formName" required maxlength="150" placeholder="Contoh: Ust. Hamzah Maulana" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formBirthPlace" class="block font-semibold text-slate-700 mb-1">Tempat Lahir</label>
+                        <input type="text" id="formBirthPlace" maxlength="100" placeholder="Contoh: Makassar" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="formBirthDate" class="block font-semibold text-slate-700 mb-1">Tanggal Lahir <span class="text-red-500">*</span></label>
+                        <input type="date" id="formBirthDate" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formJenjang" class="block font-semibold text-slate-700 mb-1">Jenjang <span class="text-red-500">*</span></label>
+                        <select id="formJenjang" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Belum Nikah">Belum Nikah</option>
+                            <option value="Berumah Tangga">Berumah Tangga</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="formGroup" class="block font-semibold text-slate-700 mb-1">Kelompok <span class="text-red-500">*</span></label>
+                        <select id="formGroup" data-wilayah="kelompok" data-desa-target="formVillage" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formVillage" class="block font-semibold text-slate-700 mb-1">Desa / Wilayah <span class="text-red-500">*</span></label>
+                        <select id="formVillage" data-wilayah="desa" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label for="formStatus" class="block font-semibold text-slate-700 mb-1">Status Keaktifan</label>
+                        <select id="formStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Aktif" selected>Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formPhone" class="block font-semibold text-slate-700 mb-1">No HP / WhatsApp</label>
+                        <input type="tel" id="formPhone" maxlength="30" placeholder="0812xxxxxxxx" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="formParent" class="block font-semibold text-slate-700 mb-1">Nama Orang Tua</label>
+                        <input type="text" id="formParent" maxlength="150" placeholder="Nama orang tua..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="formAddress" class="block font-semibold text-slate-700 mb-1">Alamat Domisili</label>
+                    <textarea id="formAddress" rows="2" placeholder="Jl. Contoh No. 123..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-3 flex gap-3">
+                    <button type="button" onclick="closeModal('modalFormMubaligh')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition">Batal</button>
+                    <button type="submit" id="formSubmit" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl shadow-sm transition disabled:opacity-60">
+                        <i class="fas fa-save mr-1"></i> Simpan ke Database
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. MODAL DETAIL -->
+    <div id="modalDetailMubaligh" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button onclick="closeModal('modalDetailMubaligh')" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center" aria-label="Tutup">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-4 pb-5 border-b border-slate-100 pr-8">
+                <div id="detailAvatar" class="w-14 h-14 rounded-2xl bg-blue-700 text-white flex items-center justify-center text-xl font-extrabold shadow-sm shrink-0">A</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="detailName" class="text-base font-bold text-slate-800 leading-tight">Nama</h3>
+                        <span id="detailSebutan" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Mubaligh</span>
+                    </div>
+                    <p id="detailTipeGroup" class="text-xs text-slate-500 mt-1">MT • Kelompok</p>
+                    <span id="detailStatusPill" class="inline-block mt-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 uppercase">Aktif</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-5 text-xs">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">Desa / Wilayah</span>
+                    <p id="detailVillage" class="font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">Jenjang</span>
+                    <p id="detailJenjang" class="font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="sm:col-span-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">Tempat, Tanggal Lahir / Usia</span>
+                    <p id="detailTTL" class="font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">No HP / WhatsApp</span>
+                    <p id="detailPhone" class="font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">Nama Orang Tua</span>
+                    <p id="detailParent" class="font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="sm:col-span-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 text-[10px] font-semibold uppercase">Alamat Domisili</span>
+                    <p id="detailAddress" class="font-bold text-slate-800 mt-0.5 leading-relaxed">-</p>
+                </div>
+            </div>
+
+            <div class="mt-5 flex gap-2.5">
+                <button type="button" onclick="closeModal('modalDetailMubaligh')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 rounded-xl transition">Tutup</button>
+                <button type="button" id="btnDetailEdit" class="manage-only flex-1 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition">
+                    <i class="fas fa-edit mr-1"></i> Edit Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MODAL PILIH CAKUPAN EXPORT EXCEL -->
+    <div id="modalExportMubaligh" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button onclick="closeModal('modalExportMubaligh')" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center" aria-label="Tutup">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base"><i class="fas fa-file-excel"></i></div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">Export Excel MT-MS</h3>
+                    <p class="text-xs text-slate-500">Pilih cakupan rekap</p>
+                </div>
+            </div>
+            <form onsubmit="event.preventDefault(); jalankanExportExcel()" class="space-y-3 text-xs">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                    <input type="radio" name="exportScope" value="semua" onchange="onExportScope()" class="accent-emerald-600">
+                    <span><span class="font-semibold text-slate-800">Keseluruhan (semua desa)</span><span class="block text-[11px] text-slate-500">Ringkasan Maksel 2, per desa, dan rincian per kelompok</span></span>
+                </label>
+                <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="radio" name="exportScope" value="desa" onchange="onExportScope()" class="accent-emerald-600">
+                        <span class="font-semibold text-slate-800">Per Desa</span>
+                    </label>
+                    <select id="exportDesa" data-wilayah="desa" aria-label="Desa" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"></select>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="radio" name="exportScope" value="kelompok" onchange="onExportScope()" class="accent-emerald-600">
+                        <span class="font-semibold text-slate-800">Per Kelompok</span>
+                    </label>
+                    <select id="exportKelompok" data-wilayah="kelompok" aria-label="Kelompok" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"></select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="exportTipe" class="block font-semibold text-slate-700 mb-1">MT / MS</label>
+                        <select id="exportTipe" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="">Semua MT & MS</option>
+                            <option value="MT">MT</option>
+                            <option value="MS">MS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="exportStatus" class="block font-semibold text-slate-700 mb-1">Status</label>
+                        <select id="exportStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="">Semua Status</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeModal('modalExportMubaligh')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition">Batal</button>
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition"><i class="fas fa-download mr-1"></i> Unduh Excel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. MODAL KONFIRMASI HAPUS -->
+    <div id="modalDeleteMubaligh" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-slate-100 relative">
+            <div class="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4">
+                <i class="fas fa-trash-alt"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Hapus Data MT-MS?</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Apakah Anda yakin ingin menghapus data <strong id="deleteTargetName" class="text-slate-800">...</strong>? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div class="mt-6 flex gap-3">
+                <button onclick="closeModal('modalDeleteMubaligh')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 rounded-xl transition">Batal</button>
+                <button onclick="confirmDelete()" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none no-print"></div>
+
+    <script src="assets/demo-seed.js"></script>
+    <script src="assets/wilayah.js"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/sidebar.js"></script>
+
+    <script>
+        if (window.PPG_DB.isLive()) document.getElementById("storageModeText").innerText = "Terhubung ke Supabase Cloud (Live)";
+
+        // Data MT-MS (tabel `mubaligh`, lihat supabase/migrasi_2027-01-02_database_mubaligh.sql).
+        const Service = window.PPG_DB.mubaligh;
+        const TIPE = ["MT", "MS"];
+        const NAMA_TIPE = { MT: "Tugasan", MS: "Setempat" };
+        const JENJANG = ["Belum Nikah", "Berumah Tangga"];
+        // Laki-laki = Mubaligh, perempuan = Mubalighot.
+        const sebutan = g => g === "P" ? "Mubalighot" : g === "L" ? "Mubaligh" : "";
+        const namaTipe = (tipe, gender) => `${tipe} · ${sebutan(gender) || "Mubaligh"} ${NAMA_TIPE[tipe] || ""}`.trim();
+        const esc = v => window.PPG_DB.escapeHtml(v);
+        const jsId = id => `'${String(id).replace(/[^\w-]/g, "")}'`;
+        const cari = id => dataList.find(g => String(g.id) === String(id));
+        // Inisial avatar tanpa gelar (Ust., Ustdz., Ustadz, Ustadzah, H., Hj., Drs.).
+        const inisial = nama => (String(nama || "").replace(/^\s*((ust(a?dz(ah)?)?|ustdz|hj?|drs?)\.?\s+)+/i, "").trim().charAt(0) || "?").toUpperCase();
+
+        let dataList = [];
+        let filtered = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let deleteTargetId = null;
+
+        async function loadData() {
+            try {
+                dataList = await Service.list();
+            } catch (error) {
+                dataList = [];
+                const belumAda = /mubaligh|relation|schema cache|does not exist/i.test(error.message || "");
+                triggerToast("Data Gagal Dimuat", belumAda ? "Tabel MT-MS belum dibuat. Jalankan migrasi database MT-MS di Supabase SQL Editor." : error.message, "warning");
+            }
+            updateStats();
+            applyFilters();
+        }
+
+        function updateStats() {
+            TIPE.forEach(t => {
+                const list = dataList.filter(g => g.tipe === t);
+                document.getElementById(`count${t}`).innerText = list.length;
+                document.getElementById(`rincian${t}`).innerText = `${list.filter(g => g.gender === "L").length} Mubaligh · ${list.filter(g => g.gender === "P").length} Mubalighot`;
+            });
+            document.querySelectorAll('[data-badge="mubaligh"]').forEach(el => { el.textContent = dataList.length; });
+        }
+
+        const nilaiFilter = id => document.getElementById(id).value;
+        function applyFilters() {
+            const search = nilaiFilter("filterSearch").toLowerCase().trim();
+            const f = { tipe: nilaiFilter("filterTipe"), gender: nilaiFilter("filterGender"), jenjang: nilaiFilter("filterJenjang"), group: nilaiFilter("filterGroup"), village: nilaiFilter("filterVillage"), status: nilaiFilter("filterStatus") };
+            filtered = dataList.filter(item =>
+                (!search || [item.name, item.phone, item.address, item.parent].some(v => String(v || "").toLowerCase().includes(search))) &&
+                Object.entries(f).every(([k, v]) => !v || item[k] === v));
+            currentPage = 1;
+            highlightKartu(f.tipe);
+            renderTable();
+            renderRekap();
+        }
+
+        function filterByTipe(tipe) {
+            const sel = document.getElementById("filterTipe");
+            sel.value = sel.value === tipe ? "" : tipe;
+            applyFilters();
+        }
+        function highlightKartu(tipe) {
+            TIPE.forEach(t => document.getElementById(`cardStat${t}`).classList.toggle("ring-2", t === tipe));
+            TIPE.forEach(t => document.getElementById(`cardStat${t}`).classList.toggle("ring-blue-600", t === tipe));
+        }
+
+        function resetAllFilters() {
+            ["filterSearch", "filterTipe", "filterGender", "filterJenjang", "filterGroup", "filterVillage", "filterStatus"].forEach(id => { document.getElementById(id).value = ""; });
+            onFilterDesa();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById("mubalighTableBody");
+            document.getElementById("filteredCountBadge").innerText = `${filtered.length} Data`;
+            const kosong = filtered.length === 0;
+            document.getElementById("emptyState").classList.toggle("hidden", !kosong);
+            document.getElementById("paginationControls").classList.toggle("hidden", kosong);
+            if (kosong) { tbody.innerHTML = ""; return; }
+
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, filtered.length);
+            tbody.innerHTML = filtered.slice(start, end).map(raw => {
+                const item = window.PPG_DB.escapeRow(raw);
+                const id = jsId(raw.id);
+                const umur = formatUmur(raw.birthDate, true);
+                const tagSebutan = raw.gender === "P"
+                    ? '<span class="text-[10px] bg-pink-100 text-pink-700 font-bold px-1.5 py-0.5 rounded">Mubalighot</span>'
+                    : '<span class="text-[10px] bg-blue-100 text-blue-700 font-bold px-1.5 py-0.5 rounded">Mubaligh</span>';
+                const tipeColor = raw.tipe === "MS" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700";
+                const statusColor = raw.status === "Aktif" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600";
+                const ttl = [item.birthPlace, item.birthDate].filter(Boolean).join(", ");
+                return `
+                    <tr class="hover:bg-slate-50/80 transition duration-150">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">${esc(inisial(raw.name))}</div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <p class="font-bold text-slate-800">${item.name}</p>
+                                        ${tagSebutan}
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 sm:hidden">${esc(raw.tipe)} · ${item.group || "-"}</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Ortu: ${item.parent || "-"}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-4 hidden sm:table-cell">
+                            <span class="${tipeColor} font-semibold text-[11px] px-2.5 py-0.5 rounded-full" title="${esc(namaTipe(raw.tipe, raw.gender))}">${esc(raw.tipe)}</span>
+                            <p class="text-[11px] text-slate-500 mt-1">${item.jenjang || "-"}</p>
+                        </td>
+                        <td class="p-4 hidden md:table-cell">
+                            <p class="font-semibold text-slate-800">${item.group || "-"}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1"><i class="fas fa-map-marker-alt text-blue-500 text-[10px]"></i> ${item.village || "-"}</p>
+                        </td>
+                        <td class="p-4 hidden lg:table-cell">
+                            <p class="font-medium text-slate-700">${ttl || "-"}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${umur || "-"}</p>
+                        </td>
+                        <td class="p-4 font-mono text-slate-600 hidden lg:table-cell">${item.phone || '<span class="text-slate-400">-</span>'}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="toggleStatus(${id})" class="manage-click ${statusColor} font-semibold text-[11px] px-3 py-1 rounded-full hover:opacity-80 transition" title="Klik untuk ubah status">${item.status || "-"}</button>
+                        </td>
+                        <td class="p-4 text-right no-print">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <button onclick="showDetail(${id})" class="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition" title="Lihat Detail"><i class="fas fa-eye text-xs"></i></button>
+                                <button onclick="openEdit(${id})" class="manage-only p-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition" title="Edit Data"><i class="fas fa-edit text-xs"></i></button>
+                                <button onclick="openDeleteModal(${id})" class="manage-only p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition" title="Hapus Data"><i class="fas fa-trash-alt text-xs"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join("");
+            renderPagination(start + 1, end, filtered.length);
+        }
+
+        // Umur lengkap: tahun, bulan, hari. singkat=true untuk tabel.
+        function hitungUmurDetail(birthDateStr) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(birthDateStr || ""));
+            if (!m) return null;
+            const lahir = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            const kini = new Date(); kini.setHours(0, 0, 0, 0);
+            if (isNaN(lahir) || lahir > kini) return null;
+            let tahun = kini.getFullYear() - lahir.getFullYear();
+            let bulan = kini.getMonth() - lahir.getMonth();
+            let hari = kini.getDate() - lahir.getDate();
+            if (hari < 0) { bulan--; hari += new Date(kini.getFullYear(), kini.getMonth(), 0).getDate(); }
+            if (bulan < 0) { tahun--; bulan += 12; }
+            return { tahun, bulan, hari };
+        }
+        function formatUmur(birthDateStr, singkat = false) {
+            const u = hitungUmurDetail(birthDateStr);
+            if (!u) return "";
+            return singkat ? `${u.tahun} thn ${u.bulan} bln ${u.hari} hr` : `${u.tahun} tahun ${u.bulan} bulan ${u.hari} hari`;
+        }
+
+        function renderPagination(start, end, total) {
+            document.getElementById("paginationInfo").innerText = `Menampilkan ${start} - ${end} dari ${total} data`;
+            const totalPages = Math.ceil(total / pageSize);
+            let btns = `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""} class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">Prev</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    const active = i === currentPage ? "bg-blue-700 text-white font-bold" : "border border-slate-200 text-slate-700 hover:bg-slate-50";
+                    btns += `<button onclick="goToPage(${i})" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${active} transition">${i}</button>`;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    btns += `<span class="px-1 text-slate-400 text-xs">...</span>`;
+                }
+            }
+            btns += `<button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages || totalPages === 0 ? "disabled" : ""} class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">Next</button>`;
+            document.getElementById("paginationButtons").innerHTML = btns;
+        }
+        function goToPage(page) {
+            const totalPages = Math.ceil(filtered.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById("pageSizeSelect").value, 10);
+            currentPage = 1;
+            renderTable();
+        }
+
+        async function toggleStatus(id) {
+            const item = cari(id);
+            if (!item) return;
+            const newStatus = item.status === "Aktif" ? "Tidak Aktif" : "Aktif";
+            try {
+                await Service.update(id, { status: newStatus });
+                item.status = newStatus;
+                triggerToast("Status Diperbarui", `Status ${item.name} diubah menjadi ${newStatus}.`, "success");
+                applyFiltersKeepPage();
+            } catch (error) {
+                triggerToast("Status Gagal Diubah", error.message, "warning");
+            }
+        }
+        function applyFiltersKeepPage() {
+            const halaman = currentPage;
+            applyFilters();
+            currentPage = Math.min(halaman, Math.max(1, Math.ceil(filtered.length / pageSize)));
+            renderTable();
+        }
+
+        // ===== Form Tambah / Edit (satu modal) =====
+        function updateSebutan() {
+            const g = document.getElementById("formGender").value;
+            const el = document.getElementById("formSebutan");
+            el.textContent = sebutan(g) || "Pilih jenis kelamin";
+            el.className = `w-full rounded-xl px-3 py-2.5 border font-semibold ${g === "P" ? "bg-pink-50 border-pink-200 text-pink-700" : g === "L" ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-slate-100 border-slate-200 text-slate-400"}`;
+        }
+        function setForm(item) {
+            const form = document.getElementById("formMubaligh");
+            form.reset();
+            window.PPG_WILAYAH.fillSelects(form);
+            document.getElementById("formId").value = item?.id ?? "";
+            form.querySelectorAll('input[name="formTipe"]').forEach(r => { r.checked = r.value === item?.tipe; });
+            document.getElementById("formGender").value = item?.gender || "";
+            document.getElementById("formName").value = item?.name || "";
+            document.getElementById("formBirthPlace").value = item?.birthPlace || "";
+            document.getElementById("formBirthDate").value = item?.birthDate || "";
+            document.getElementById("formJenjang").value = item?.jenjang || "Belum Nikah";
+            document.getElementById("formGroup").value = item?.group || "";
+            document.getElementById("formVillage").value = item?.village || (item?.group ? window.PPG_WILAYAH.desaOf(item.group) : "");
+            document.getElementById("formStatus").value = item?.status || "Aktif";
+            document.getElementById("formPhone").value = item?.phone || "";
+            document.getElementById("formParent").value = item?.parent || "";
+            document.getElementById("formAddress").value = item?.address || "";
+            updateSebutan();
+        }
+        function openTambah() {
+            setForm(null);
+            document.getElementById("formTitle").textContent = "Tambah Data MT-MS";
+            document.getElementById("formSubtitle").textContent = "Mulai dengan memilih MT atau MS";
+            document.getElementById("formIcon").className = "w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-base font-bold";
+            document.getElementById("formIcon").innerHTML = '<i class="fas fa-user-plus"></i>';
+            document.getElementById("formSubmit").innerHTML = '<i class="fas fa-save mr-1"></i> Simpan ke Database';
+            openModal("modalFormMubaligh");
+        }
+        function openEdit(id) {
+            const item = cari(id);
+            if (!item) return;
+            setForm(item);
+            document.getElementById("formTitle").textContent = "Perbarui Data MT-MS";
+            document.getElementById("formSubtitle").textContent = "Edit data yang sudah terdaftar";
+            document.getElementById("formIcon").className = "w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-base font-bold";
+            document.getElementById("formIcon").innerHTML = '<i class="fas fa-user-edit"></i>';
+            document.getElementById("formSubmit").innerHTML = '<i class="fas fa-check mr-1"></i> Simpan Perubahan';
+            openModal("modalFormMubaligh");
+        }
+        function bacaForm() {
+            return {
+                tipe: document.querySelector('input[name="formTipe"]:checked')?.value || "",
+                gender: document.getElementById("formGender").value,
+                name: document.getElementById("formName").value.trim(),
+                birthPlace: document.getElementById("formBirthPlace").value.trim(),
+                birthDate: document.getElementById("formBirthDate").value,
+                jenjang: document.getElementById("formJenjang").value,
+                group: document.getElementById("formGroup").value,
+                village: document.getElementById("formVillage").value,
+                status: document.getElementById("formStatus").value,
+                phone: document.getElementById("formPhone").value.trim(),
+                parent: document.getElementById("formParent").value.trim(),
+                address: document.getElementById("formAddress").value.trim()
+            };
+        }
+        async function handleSimpan(e) {
+            e.preventDefault();
+            const data = bacaForm();
+            if (!TIPE.includes(data.tipe)) { triggerToast("Pilih MT / MS", "Pilih MT atau MS terlebih dahulu.", "warning"); return; }
+            if (!data.name) { triggerToast("Nama Wajib Diisi", "Isi nama lengkap.", "warning"); return; }
+            const id = document.getElementById("formId").value;
+            const tombol = document.getElementById("formSubmit");
+            tombol.disabled = true;
+            try {
+                if (id) {
+                    const hasil = await Service.update(id, data);
+                    const i = dataList.findIndex(g => String(g.id) === String(id));
+                    if (i !== -1) dataList[i] = { ...dataList[i], ...(hasil || data) };
+                    triggerToast("Data Disimpan", `Perubahan data ${data.name} berhasil disimpan.`, "success");
+                } else {
+                    dataList.unshift(await Service.insert(data));
+                    triggerToast("Data Ditambahkan!", `${sebutan(data.gender)} ${data.name} (${data.tipe}) berhasil didaftarkan.`, "success");
+                }
+                closeModal("modalFormMubaligh");
+                updateStats();
+                id ? applyFiltersKeepPage() : applyFilters();
+            } catch (error) {
+                triggerToast("Gagal Menyimpan", error.message, "warning");
+            } finally {
+                tombol.disabled = false;
+            }
+        }
+
+        function showDetail(id) {
+            const item = cari(id);
+            if (!item) return;
+            document.getElementById("detailAvatar").innerText = inisial(item.name);
+            document.getElementById("detailName").innerText = item.name || "-";
+            const badge = document.getElementById("detailSebutan");
+            badge.innerText = sebutan(item.gender) || "-";
+            badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${item.gender === "P" ? "bg-pink-50 text-pink-700" : "bg-blue-50 text-blue-700"}`;
+            document.getElementById("detailTipeGroup").innerText = `${namaTipe(item.tipe, item.gender)} • ${item.group || "-"}`;
+            document.getElementById("detailVillage").innerText = item.village || "-";
+            document.getElementById("detailJenjang").innerText = item.jenjang || "-";
+            const umur = formatUmur(item.birthDate);
+            const ttl = [item.birthPlace, item.birthDate].filter(Boolean).join(", ");
+            document.getElementById("detailTTL").innerText = `${ttl || "-"}${umur ? ` (${umur})` : ""}`;
+            document.getElementById("detailPhone").innerText = item.phone || "-";
+            document.getElementById("detailParent").innerText = item.parent || "-";
+            document.getElementById("detailAddress").innerText = item.address || "-";
+            const pill = document.getElementById("detailStatusPill");
+            pill.innerText = item.status || "-";
+            pill.className = `inline-block mt-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${item.status === "Aktif" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`;
+            document.getElementById("btnDetailEdit").onclick = () => { closeModal("modalDetailMubaligh"); openEdit(item.id); };
+            openModal("modalDetailMubaligh");
+        }
+
+        function openDeleteModal(id) {
+            deleteTargetId = id;
+            document.getElementById("deleteTargetName").innerText = cari(id)?.name || "";
+            openModal("modalDeleteMubaligh");
+        }
+        async function confirmDelete() {
+            if (deleteTargetId == null) return;
+            const name = cari(deleteTargetId)?.name || "data";
+            try {
+                await Service.delete(deleteTargetId);
+                dataList = dataList.filter(g => String(g.id) !== String(deleteTargetId));
+                closeModal("modalDeleteMubaligh");
+                updateStats();
+                applyFiltersKeepPage();
+                triggerToast("Data Terhapus", `Data ${name} berhasil dihapus.`, "warning");
+            } catch (error) {
+                triggerToast("Gagal Menghapus", error.message, "warning");
+            } finally {
+                deleteTargetId = null;
+            }
+        }
+
+        // ===== Rekap per desa / kelompok & Export Excel =====
+        const desaDari = g => g.village || window.PPG_WILAYAH.desaOf(g.group) || "Lainnya";
+
+        function onFilterDesa() {
+            const desa = document.getElementById("filterVillage").value;
+            const kelompokSel = document.getElementById("filterGroup");
+            kelompokSel.querySelectorAll("optgroup").forEach(og => { og.hidden = Boolean(desa) && og.label !== `Desa ${desa}`; });
+            if (kelompokSel.value && desa && window.PPG_WILAYAH.desaOf(kelompokSel.value) !== desa) kelompokSel.value = "";
+            applyFilters();
+        }
+        function onFilterKelompok() {
+            const kelompok = document.getElementById("filterGroup").value;
+            if (kelompok) document.getElementById("filterVillage").value = window.PPG_WILAYAH.desaOf(kelompok);
+            onFilterDesa();
+        }
+        function rekapPilihDesa(desa) { document.getElementById("filterVillage").value = desa; onFilterDesa(); }
+        function rekapNaik() { document.getElementById("filterGroup").value = ""; document.getElementById("filterVillage").value = ""; onFilterDesa(); }
+
+        // Cakupan rekap mengikuti filter Desa, Kelompok, dan Status.
+        function cakupanRekap() {
+            const desa = nilaiFilter("filterVillage"), kelompok = nilaiFilter("filterGroup"), status = nilaiFilter("filterStatus");
+            return { desa, kelompok, status, data: dataCakupan({ desa, kelompok, status }) };
+        }
+        function dataCakupan({ desa, kelompok, status, tipe }) {
+            return dataList.filter(g => (!desa || desaDari(g) === desa) && (!kelompok || g.group === kelompok) && (!status || g.status === status) && (!tipe || g.tipe === tipe));
+        }
+        function hitung(list) {
+            return {
+                MT: list.filter(g => g.tipe === "MT").length, MS: list.filter(g => g.tipe === "MS").length, total: list.length,
+                L: list.filter(g => g.gender === "L").length, P: list.filter(g => g.gender === "P").length,
+                BN: list.filter(g => g.jenjang === "Belum Nikah").length, BRT: list.filter(g => g.jenjang === "Berumah Tangga").length
+            };
+        }
+        const KOLOM = ["MT", "MS", "total", "L", "P", "BN", "BRT"];
+        const JUDUL_KOLOM = ["MT", "MS", "Total", "Mubaligh", "Mubalighot", "Belum Nikah", "Berumah Tangga"];
+        function labelCakupan({ desa, kelompok, status, tipe }) {
+            const wilayah = kelompok ? `Kelompok ${kelompok} (Desa ${desa || window.PPG_WILAYAH.desaOf(kelompok)})` : desa ? `Desa ${desa}` : "Seluruh Maksel 2";
+            return `${wilayah} · ${status ? `Status ${status}` : "Semua status"}${tipe ? ` · ${tipe}` : ""}`;
+        }
+        function barisRekap(c) {
+            if (c.kelompok) return [{ label: c.kelompok, ...hitung(c.data) }];
+            if (c.desa) {
+                const daftar = window.PPG_WILAYAH.struktur.find(d => d.desa === c.desa)?.kelompok || [];
+                const rows = daftar.map(k => ({ label: k, ...hitung(c.data.filter(g => g.group === k)) }));
+                const lain = c.data.filter(g => !daftar.includes(g.group));
+                if (lain.length) rows.push({ label: "Kelompok lain", ...hitung(lain) });
+                return rows;
+            }
+            const rows = window.PPG_WILAYAH.desa.map(d => ({ label: d, desa: d, ...hitung(c.data.filter(g => desaDari(g) === d)) }));
+            const lain = c.data.filter(g => !window.PPG_WILAYAH.desa.includes(desaDari(g)));
+            if (lain.length) rows.push({ label: "Lainnya", ...hitung(lain) });
+            return rows;
+        }
+        function renderRekap() {
+            const c = cakupanRekap();
+            const rows = barisRekap(c);
+            const total = hitung(c.data);
+            document.getElementById("rekapScope").textContent = `${labelCakupan(c)} · ${total.total} data`;
+            document.getElementById("rekapLabelCol").textContent = c.desa || c.kelompok ? "Kelompok" : "Desa";
+            document.getElementById("rekapBack").classList.toggle("hidden", !c.desa && !c.kelompok);
+            const angka = r => KOLOM.map(k => k === "total"
+                ? `<td class="p-3 text-center font-bold bg-blue-50/60 text-blue-800">${r.total}</td>`
+                : `<td class="p-3 text-center ${r[k] ? "" : "text-slate-300"}">${r[k]}</td>`).join("");
+            const body = rows.map(r => {
+                const label = r.desa
+                    ? `<button onclick="rekapPilihDesa('${esc(r.desa)}')" class="font-semibold text-blue-700 hover:underline">${esc(r.label)} <i class="fas fa-chevron-right text-[9px]"></i></button>`
+                    : `<span class="font-semibold text-slate-800">${esc(r.label)}</span>`;
+                return `<tr class="hover:bg-slate-50/80"><td class="p-3">${label}</td>${angka(r)}</tr>`;
+            });
+            if (rows.length > 1) body.push(`<tr class="bg-slate-50 font-bold text-slate-800"><td class="p-3">Total ${esc(c.desa ? `Desa ${c.desa}` : "Maksel 2")}</td>${angka(total)}</tr>`);
+            document.getElementById("rekapBody").innerHTML = body.join("");
+        }
+
+        function exportToExcel() {
+            const c = cakupanRekap();
+            const modal = document.getElementById("modalExportMubaligh");
+            window.PPG_WILAYAH.fillSelects(modal);
+            const scope = c.kelompok ? "kelompok" : c.desa ? "desa" : "semua";
+            modal.querySelector(`input[name="exportScope"][value="${scope}"]`).checked = true;
+            if (c.desa) document.getElementById("exportDesa").value = c.desa;
+            if (c.kelompok) document.getElementById("exportKelompok").value = c.kelompok;
+            document.getElementById("exportStatus").value = c.status;
+            document.getElementById("exportTipe").value = nilaiFilter("filterTipe");
+            onExportScope();
+            openModal("modalExportMubaligh");
+        }
+        function onExportScope() {
+            const scope = document.querySelector('input[name="exportScope"]:checked')?.value;
+            document.getElementById("exportDesa").disabled = scope !== "desa";
+            document.getElementById("exportKelompok").disabled = scope !== "kelompok";
+        }
+
+        // Excel (.xlsx) 2 sheet: "Rekap MT-MS" dan "Data MT-MS".
+        function jalankanExportExcel() {
+            const scope = document.querySelector('input[name="exportScope"]:checked')?.value || "semua";
+            const kelompok = scope === "kelompok" ? document.getElementById("exportKelompok").value : "";
+            const desa = scope === "desa" ? document.getElementById("exportDesa").value : "";
+            const status = document.getElementById("exportStatus").value;
+            const tipe = document.getElementById("exportTipe").value;
+            if ((scope === "kelompok" && !kelompok) || (scope === "desa" && !desa)) { triggerToast("Pilih Cakupan", `Pilih ${scope} terlebih dahulu.`, "warning"); return; }
+            const c = { desa, kelompok, status, tipe, data: dataCakupan({ desa, kelompok, status, tipe }) };
+            if (!c.data.length) { triggerToast("Export Gagal", "Tidak ada data pada cakupan ini.", "warning"); return; }
+            closeModal("modalExportMubaligh");
+
+            const wilayah = kelompok ? `Kelompok ${kelompok}` : desa ? `Desa ${desa}` : "Maksel 2";
+            const namaFile = ["Rekap_MT-MS", (kelompok ? `Kelompok_${kelompok}` : desa ? `Desa_${desa}` : "Maksel2_Keseluruhan"), tipe, status, window.PPG_DB.tanggalLokal()]
+                .filter(Boolean).join("_").replace(/[^A-Za-z0-9-]+/g, "_");
+            const nilai = r => KOLOM.map(k => r[k]);
+            const rekap = [["REKAP MT-MS (MUBALIGH TUGASAN & MUBALIGH SETEMPAT)"], [labelCakupan(c)], [`Dicetak: ${new Date().toLocaleString("id-ID")}`], []];
+            const judul = [0, 1, 2];
+            const bagian = teks => { judul.push(rekap.length); rekap.push([teks]); };
+
+            bagian(`RINGKASAN · ${wilayah.toUpperCase()}`);
+            rekap.push(["MT / MS", "Jumlah", "Mubaligh", "Mubalighot", "Belum Nikah", "Berumah Tangga"]);
+            TIPE.forEach(t => { const r = hitung(c.data.filter(g => g.tipe === t)); rekap.push([`${t} (Mubaligh ${NAMA_TIPE[t]})`, r.total, r.L, r.P, r.BN, r.BRT]); });
+            const semua = hitung(c.data);
+            rekap.push([`TOTAL ${wilayah.toUpperCase()}`, semua.total, semua.L, semua.P, semua.BN, semua.BRT], []);
+
+            const header = ["No", "Desa", "Kelompok", ...JUDUL_KOLOM];
+            if (!desa && !kelompok) {
+                bagian("RINGKASAN PER DESA");
+                rekap.push(["No", "Desa", "Jml Kelompok", ...JUDUL_KOLOM]);
+                window.PPG_WILAYAH.struktur.forEach((d, i) => rekap.push([i + 1, d.desa, d.kelompok.length, ...nilai(hitung(c.data.filter(g => desaDari(g) === d.desa)))]));
+                const luar = c.data.filter(g => !window.PPG_WILAYAH.desa.includes(desaDari(g)));
+                if (luar.length) rekap.push(["", "Lainnya", "", ...nilai(hitung(luar))]);
+                rekap.push(["", "TOTAL MAKSEL 2", window.PPG_WILAYAH.kelompok.length, ...nilai(semua)], []);
+            }
+            if (!kelompok) {
+                bagian(desa ? `RINCIAN KELOMPOK · DESA ${desa.toUpperCase()}` : "RINCIAN PER KELOMPOK");
+                rekap.push(header);
+                let no = 0;
+                window.PPG_WILAYAH.struktur.filter(d => !desa || d.desa === desa).forEach(d => {
+                    const dataDesa = c.data.filter(g => desaDari(g) === d.desa);
+                    d.kelompok.forEach(k => rekap.push([++no, d.desa, k, ...nilai(hitung(dataDesa.filter(g => g.group === k)))]));
+                    const lain = dataDesa.filter(g => !d.kelompok.includes(g.group));
+                    if (lain.length) rekap.push(["", d.desa, "(kelompok lain)", ...nilai(hitung(lain))]);
+                    rekap.push(["", `Total Desa ${d.desa}`, "", ...nilai(hitung(dataDesa))]);
+                });
+                if (!desa) rekap.push(["", "TOTAL MAKSEL 2", "", ...nilai(semua)]);
+            }
+
+            const terdaftar = window.PPG_WILAYAH.kelompok;
+            const urut = g => [window.PPG_WILAYAH.desa.indexOf(desaDari(g)) >>> 0, terdaftar.indexOf(g.group) >>> 0, TIPE.indexOf(g.tipe) >>> 0];
+            const daftar = [...c.data].sort((a, b) => { const x = urut(a), y = urut(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || String(a.name).localeCompare(String(b.name), "id"); });
+            const dataSheet = [["No", "Nama", "MT/MS", "Mubaligh/Mubalighot", "Tempat Lahir", "Tanggal Lahir", "Umur", "Jenjang", "Kelompok", "Desa", "No HP", "Nama Orang Tua", "Alamat Domisili", "Status"],
+                ...daftar.map((g, i) => [i + 1, g.name, g.tipe, sebutan(g.gender), g.birthPlace || "", g.birthDate || "", formatUmur(g.birthDate, true), g.jenjang || "", g.group, desaDari(g), g.phone || "", g.parent || "", g.address || "", g.status])];
+
+            if (!window.XLSX) {
+                window.PPG_DB.downloadCsv(`${namaFile}.csv`, dataSheet[0], dataSheet.slice(1));
+                triggerToast("Export CSV", "Library Excel tidak termuat, data diunduh sebagai CSV.", "warning");
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            const wsRekap = XLSX.utils.aoa_to_sheet(rekap);
+            wsRekap["!cols"] = [{ wch: 26 }, { wch: 20 }, { wch: 18 }, ...JUDUL_KOLOM.map(() => ({ wch: 14 }))];
+            wsRekap["!merges"] = judul.map(r => ({ s: { r, c: 0 }, e: { r, c: header.length - 1 } }));
+            const wsData = XLSX.utils.aoa_to_sheet(dataSheet);
+            wsData["!cols"] = [{ wch: 5 }, { wch: 26 }, { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 13 }, { wch: 18 }, { wch: 15 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 22 }, { wch: 32 }, { wch: 11 }];
+            XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap MT-MS");
+            XLSX.utils.book_append_sheet(wb, wsData, "Data MT-MS");
+            XLSX.writeFile(wb, `${namaFile}.xlsx`);
+            triggerToast("Export Berhasil!", `Rekap ${wilayah} (${c.data.length} data) berhasil diunduh.`, "success");
+        }
+
+        // ===== Modal & toast =====
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove("hidden"); el.classList.add("flex"); }
+        }
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
+        }
+        window.addEventListener("click", (e) => {
+            ["modalFormMubaligh", "modalDetailMubaligh", "modalExportMubaligh", "modalDeleteMubaligh"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && e.target === el) closeModal(id);
+            });
+        });
+
+        function triggerToast(title, message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+            const toast = document.createElement("div");
+            toast.className = "pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl border text-xs max-w-sm w-full bg-white transition-all transform duration-300 translate-y-4 opacity-0";
+            let iconColor = "text-blue-600 bg-blue-50", icon = "fa-info-circle";
+            if (type === "success") { iconColor = "text-emerald-600 bg-emerald-50"; icon = "fa-check-circle"; toast.classList.add("border-emerald-200"); }
+            else if (type === "warning") { iconColor = "text-amber-600 bg-amber-50"; icon = "fa-exclamation-triangle"; toast.classList.add("border-amber-200"); }
+            else toast.classList.add("border-blue-200");
+            toast.innerHTML = `
+                <div class="w-8 h-8 rounded-xl ${iconColor} flex items-center justify-center text-sm shrink-0 font-bold"><i class="fas ${icon}"></i></div>
+                <div class="flex-1">
+                    <h5 class="font-bold text-slate-800" data-toast-title></h5>
+                    <p class="text-slate-600 mt-0.5 leading-tight text-[11px]" data-toast-message></p>
+                </div>`;
+            toast.querySelector("[data-toast-title]").textContent = title;
+            toast.querySelector("[data-toast-message]").textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove("translate-y-4", "opacity-0"), 10);
+            setTimeout(() => { toast.classList.add("opacity-0", "translate-y-2"); setTimeout(() => toast.remove(), 300); }, 4000);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("liveDateText").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+            loadData();
+            // Realtime: data dari perangkat lain langsung tampil, halaman tabel yang sedang dibuka dipertahankan.
+            window.PPG_DB.realtime(["mubaligh"], async () => {
+                const halaman = currentPage;
+                await loadData();
+                currentPage = Math.min(halaman, Math.max(1, Math.ceil(filtered.length / pageSize)));
+                renderTable();
+            });
+        });
+    </script>
+
+</body>
+
+</html>

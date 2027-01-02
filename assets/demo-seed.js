@@ -15,6 +15,15 @@ window.PPG_DEMO_SEED = {
         {"id":11,"name":"Khadijah Zahra","gender":"P","birthDate":"2009-10-17","category":"Remaja","group":"Bissappu","village":"Babuta","phone":"0821-7788-9911","parent":"H. Ridwan","address":"Jl. Veteran Utara No. 70","status":"Aktif"},
         {"id":12,"name":"Umar Al-Faruq","gender":"L","birthDate":"2015-05-04","category":"Caberawit","group":"Benteng","village":"Selayar","phone":"0853-4455-6611","parent":"Zulkifli","address":"Jl. Borong Raya No. 34","status":"Aktif"}
     ],
+    ppg_maksel2_mubaligh_data: [
+        {"id":1,"tipe":"MT","gender":"L","name":"Ust. Hamzah Maulana","birthPlace":"Kediri","birthDate":"1996-03-14","jenjang":"Berumah Tangga","group":"Sengka","village":"Gowata","phone":"0812-0000-1101","parent":"H. Sholeh","address":"Jl. Mesjid Barabaraya No. 3","status":"Aktif"},
+        {"id":2,"tipe":"MT","gender":"P","name":"Ustdz. Aminah Zahro","birthPlace":"Jombang","birthDate":"2001-09-02","jenjang":"Belum Nikah","group":"BT.Ramba","village":"Bataraya","phone":"0812-0000-1102","parent":"H. Mahfud","address":"Kompleks Manggala Blok C2","status":"Aktif"},
+        {"id":3,"tipe":"MS","gender":"L","name":"Ust. Rahmat Hidayat","birthPlace":"Makassar","birthDate":"1988-12-20","jenjang":"Berumah Tangga","group":"Bissappu","village":"Babuta","phone":"0812-0000-1103","parent":"H. Daeng Sitaba","address":"Jl. Racing Centre No. 10","status":"Aktif"},
+        {"id":4,"tipe":"MS","gender":"P","name":"Ustdz. Nur Aini","birthPlace":"Gowa","birthDate":"1999-05-11","jenjang":"Berumah Tangga","group":"Benteng","village":"Selayar","phone":"0812-0000-1104","parent":"Abd. Rahim","address":"Jl. Perintis Kemerdekaan KM 12","status":"Aktif"},
+        {"id":5,"tipe":"MT","gender":"L","name":"Ust. Faiz Abdillah","birthPlace":"Kediri","birthDate":"2002-07-27","jenjang":"Belum Nikah","group":"Barembeng","village":"Gowata","phone":"0812-0000-1105","parent":"H. Anwar","address":"Jl. Sultan Alauddin II","status":"Aktif"},
+        {"id":6,"tipe":"MS","gender":"L","name":"Ust. Syamsul Bahri","birthPlace":"Maros","birthDate":"1979-01-08","jenjang":"Berumah Tangga","group":"Turatea","village":"Bataraya","phone":"0812-0000-1106","parent":"H. Bahri","address":"Jl. Antang Raya No. 5","status":"Tidak Aktif"},
+        {"id":7,"tipe":"MS","gender":"P","name":"Ustdz. Rahmawati","birthPlace":"Makassar","birthDate":"2003-10-19","jenjang":"Belum Nikah","group":"Lonrong","village":"Babuta","phone":"0812-0000-1107","parent":"Nasrullah","address":"BTP Blok M No. 8","status":"Aktif"}
+    ],
     ppg_maksel2_absensi_data: [
         {"id":1,"name":"Ahmad Fauzi","group":"Sengka","village":"Gowata","event":"Musyawarah Pengurus","date":"2026-06-15","time":"08:00","status":"Hadir","notes":"Membawa Al-Quran & Himpunan","jabatan":"Ketua"},
         {"id":2,"name":"Muhammad Ridwan","group":"BT.Ramba","village":"Bataraya","event":"Penyampaian PPG Pusat","date":"2026-06-15","time":"-","status":"Izin","notes":"Sedang dinas luar kota","jabatan":"Sekretaris"},

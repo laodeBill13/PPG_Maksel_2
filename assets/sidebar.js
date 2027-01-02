@@ -1,5 +1,6 @@
 // Menu tambahan disisipkan ke semua sidebar (desktop + drawer mobile) agar markup tiap halaman tidak perlu diubah.
 const EXTRA_MENU = [
+    { href: 'database_mubaligh.html', icon: 'fa-user-tie', label: 'Database MT-MS', after: 'database_generus.html', badge: 'mubaligh', badgeClass: 'bg-blue-600/60 text-xs px-2 py-0.5 rounded-full font-semibold', badgeText: '–' },
     { href: 'struktur.html', icon: 'fa-sitemap', label: 'Struktur Kepengurusan', after: 'arsip.html' },
     { href: 'pengguna.html', icon: 'fa-user-check', label: 'Persetujuan User', after: 'struktur.html', adminOnly: true, badge: 'pengguna' },
 ];
@@ -13,7 +14,7 @@ function injectMenu(item) {
         link.href = item.href;
         link.className = 'sidebar-link flex items-center justify-between px-4 py-3 rounded-xl transition text-sm font-medium';
         link.innerHTML = `<div class="flex items-center gap-3.5"><i class="fas ${item.icon} w-5 text-center text-base"></i><span>${item.label}</span></div>`
-            + (item.badge ? `<span data-badge="${item.badge}" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold"></span>` : '');
+            + (item.badge ? `<span data-badge="${item.badge}" class="${item.badgeClass || 'hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-semibold'}">${item.badgeText || ''}</span>` : '');
         anchor.after(link);
     });
 }
@@ -95,7 +96,7 @@ async function initSidebar() {
 
     refreshSidebarBadges();
     // Angka di menu ikut berubah saat data diubah dari perangkat lain.
-    window.PPG_DB?.realtime(['generus', 'absensi', 'program_kerja', 'profiles'], refreshSidebarBadges, { delay: 1500 });
+    window.PPG_DB?.realtime(['generus', 'mubaligh', 'absensi', 'program_kerja', 'profiles'], refreshSidebarBadges, { delay: 1500 });
     tampilkanKreditSetelahLogin();
 
     document.querySelectorAll('a[href="login.html"]').forEach(link => {
@@ -149,6 +150,7 @@ async function refreshSidebarBadges() {
     if (!badges.length || !window.PPG_DB) return;
     const loaders = {
         generus: async () => String((await window.PPG_DB.generus.list()).length),
+        mubaligh: async () => String((await window.PPG_DB.mubaligh.list()).length),
         absensi: async () => {
             const rows = await window.PPG_DB.absensi.list();
             return rows.length ? `${(rows.filter(r => r.status === 'Hadir').length / rows.length * 100).toFixed(0)}%` : '0%';

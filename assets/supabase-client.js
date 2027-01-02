@@ -238,6 +238,14 @@
     // Pembersihan file setelah operasi database berhasil: gagal hapus file hanya meninggalkan file yatim, bukan metadata rusak.
     async function removeQuietly(bucket,path) { try { await remove(bucket,path); } catch (error) { console.warn(`File ${path} gagal dihapus dari ${bucket}:`, error.message); } }
 
+    // MT-MS (Mubaligh Tugasan / Mubaligh Setempat). Laki-laki = Mubaligh, perempuan = Mubalighot.
+    const mubalighFromDb = r => ({ id:r.id,tipe:r.tipe,gender:r.gender,name:r.nama,birthPlace:r.tempat_lahir,birthDate:r.tanggal_lahir,jenjang:r.jenjang,group:r.kelompok,village:r.desa,phone:r.no_hp,parent:r.nama_ortu,address:r.alamat,status:r.status === "Nonaktif" ? "Tidak Aktif" : r.status,createdAt:r.created_at });
+    const mubalighToDb = r => {
+        const x={}; put(x,"tipe",r.tipe); put(x,"gender",r.gender); put(x,"nama",r.name); put(x,"tempat_lahir",r.birthPlace); put(x,"tanggal_lahir",orNull(r.birthDate));
+        put(x,"jenjang",r.jenjang); put(x,"kelompok",r.group); put(x,"desa",r.village); put(x,"no_hp",r.phone); put(x,"nama_ortu",r.parent); put(x,"alamat",r.address);
+        put(x,"status",r.status === "Tidak Aktif" ? "Nonaktif" : r.status); return x;
+    };
+
     // Realtime: panggil onChange (sekali per rentetan perubahan) setiap ada data berubah di salah satu tabel,
     // dari perangkat mana pun. Hanya mode live. Juga memuat ulang saat tab kembali dibuka, untuk menutup
     // perubahan yang terlewat selama koneksi tidur. Mengembalikan fungsi untuk berhenti berlangganan.
@@ -298,6 +306,7 @@
         BIDANG_BAWAAN: () => [...BIDANG_BAWAAN],
         escapeHtml, escapeRow, safeUrl, downloadCsv, tanggalLokal, LUPG_JENJANG, realtime, unduhFile,
         generus:service({table:"generus",key:"ppg_maksel2_generus_data",toDb:generusToDb,fromDb:generusFromDb}),
+        mubaligh:service({table:"mubaligh",key:"ppg_maksel2_mubaligh_data",toDb:mubalighToDb,fromDb:mubalighFromDb}),
         absensi:service({table:"absensi",key:"ppg_maksel2_absensi_data",toDb:absensiToDb,fromDb:absensiFromDb}),
         proker:service({table:"program_kerja",key:"proker_data",toDb:prokerToDb,fromDb:prokerFromDb,bucket:"ppg-arsip",urlField:"rabUrl",pathField:"rabPath"}),
         lupg:service({table:"laporan_lupg",key:"ppg_laporan_data",toDb:lupgToDb,fromDb:lupgFromDb}),

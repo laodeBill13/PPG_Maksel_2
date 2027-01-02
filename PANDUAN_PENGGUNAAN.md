@@ -47,6 +47,7 @@ Jabatan yang bisa mendaftar hanya **Pembina, Ketua, Wakil Ketua, Sekretaris, Ben
 | Menu | Admin (Pembina, Ketua, Wakil, Sekretaris) | Bendahara & Pengurus Bidang | Guru / Pengajar |
 |---|:---:|:---:|:---:|
 | Database Generus | Kelola | Kelola | Lihat (kelompok sendiri) |
+| Database MT-MS (Mubaligh Tugasan & Setempat) | Kelola | Kelola | Lihat (kelompok sendiri) |
 | Laporan LUPG | Kelola | Kelola | Isi (kelompok sendiri) |
 | Absensi, Program Kerja | Kelola | Kelola | ❌ |
 | Dokumentasi | Kelola | Kelola | Lihat, unggah & unduh (kelompok sendiri) |
